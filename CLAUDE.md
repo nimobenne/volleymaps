@@ -9,6 +9,7 @@ Toronto volleyball pickup game finder. Organizers opt in to be listed. Monetizat
 - **Neon Postgres** — project `dayfold`, database `volleymaps`, via `@neondatabase/serverless` (server-only, `lib/db.ts`)
 - **MapLibre GL JS** + CartoDB Voyager tiles — free, no API key needed
 - **shadcn/ui** + Tailwind CSS v4
+- **motion** (`motion/react`, formerly Framer Motion) — every animation respects prefers-reduced-motion via MotionProvider + CSS overrides
 - **Vercel** — production hosting + Web Analytics (cookieless, aggregate-only; see privacy policy)
 </STACK>
 
@@ -17,7 +18,10 @@ Toronto volleyball pickup game finder. Organizers opt in to be listed. Monetizat
 
 Copy `.env.local.example` → `.env.local`:
 - `DATABASE_URL` (Neon connection string; all reads and writes, server-only)
+- `EVENTS_DATABASE_URL` (optional insert-only Neon connection string for first-party listing analytics)
 - `ADMIN_PASSWORD` (admin login)
+- `ADMIN_SESSION_SECRET` (optional; otherwise derived from ADMIN_PASSWORD)
+- `NEXT_PUBLIC_SITE_URL` (optional; canonical origin for metadata, sitemap, share links and calendar UIDs. Set it when the real domain lands)
 
 Falls back to mock data (`lib/mock-data.ts`) when `DATABASE_URL` is not set.
 </CONTEXT>
@@ -35,7 +39,7 @@ Data scripts (all read `DATABASE_URL`, all support `--dry-run`):
 - `sync-toronto-dropin.mjs` — pulls free City of Toronto adult drop-in volleyball from the CKAN open-data datastore (refreshed daily, ~6 weeks of schedule at a time). Re-runnable: city venues use a `city-` slug prefix and each run rebuilds only their sessions. **Re-run every few weeks or the city window rolls past and those sessions go stale.** Geocodes live in `scripts/data/toronto-rec-geocodes.json`
 - `backfill-sessions.mjs` — one-shot title + cost normalisation, keyed by (venue slug, title)
 - `add-momentum-sessions.mjs` — fills the Momentum venues that had zero sessions
-- `make-icons.py` — redraws every icon asset from one mark (needs Pillow)
+- `npm run brand` (scripts/make-brand.mjs) — redraws every logo, icon and favicon from lib/brand.json. Replaced make-icons.py
 </CONTEXT>
 
 <CONTEXT name="tables">
@@ -46,6 +50,7 @@ Data scripts (all read `DATABASE_URL`, all support `--dry-run`):
 - **submissions** — name, email, venue_name, address, city, type, website, schedule, contact_link, status (pending/approved/rejected)
 - **newsletter_subscribers** — email. Written only by the server API.
 - **rsvps** — session_id (FK game_sessions, cascade), token (anon device token), created_at; unique(session_id, token). 24h TTL enforced at read-time via `created_at` filter (not physical deletion) in `getCount()`.
+- **vm_events** — cookieless first-party page and game activity counts; random per-tab sid, event, path, optional venue/session ids, channel and device. No IP or user-agent columns.
 </CONTEXT>
 
 <CONTEXT name="structure">
@@ -54,83 +59,112 @@ Data scripts (all read `DATABASE_URL`, all support `--dry-run`):
 ```
 app/
   page.tsx                 — homepage (server, ISR revalidate=3600), fetches via lib/data.ts
-  layout.tsx               — header + root layout
-  venues/[slug]/page.tsx   — venue detail + full schedule + JSON-LD
-  add-your-game/page.tsx   — submission form
-  admin/page.tsx           — approve/reject submissions (force-dynamic)
-  admin/AdminClient.tsx    — admin UI: submissions/history/venues tabs, session forms (incl. featured checkbox)
-  admin/actions.ts         — server actions (auth-gated mutations, revalidatePath)
+  layout.tsx               — SiteHeader + main#main + MobileNav + footer inside MotionProvider; skip link; metadata template '%s · VolleyMaps'; WebSite+Organization JSON-LD
+  venues/page.tsx          — venues index grouped Indoor/Beach/Grass, ItemList JSON-LD
+  venues/[slug]/page.tsx   — venue hero + quick facts + weekly schedule; JSON-LD @graph: SportsActivityLocation, a SportsEvent per session (startDate = next occurrence via lib/schedule.ts, eventSchedule, Offer/isAccessibleForFree), BreadcrumbList
+  venues/[slug]/opengraph-image.tsx — per-venue share card, tinted by venue type (lib/og.tsx)
+  brand/page.tsx           — brand guide + press kit (mark, usage, palette with copy buttons, type, pins, voice, downloads)
+  add-your-game/           — submission form (layout.tsx holds metadata because page.tsx is a client component)
+  admin/layout.tsx         — robots noindex/nofollow for every admin route
+  admin/page.tsx           — force-dynamic; shows a loadError banner when DATABASE_URL is unset or a query fails (used to render silently empty lists)
+  admin/AdminClient.tsx    — submissions/history/venues/stats tabs, session forms (incl. featured checkbox), "Check this pin on a map" link per venue
+  admin/actions.ts         — server actions (auth-gated mutations, revalidatePath); lat/lng validated by lib/coords.ts
   admin/login/page.tsx     — login form (HMAC-signed session via lib/admin-session.ts)
   contact/page.tsx         — contact + newsletter signup
   privacy/page.tsx         — PIPEDA privacy policy
   terms/page.tsx           — terms of use
   api/rsvp/route.ts        — RSVP API. GET is batched: ?sessionIds=<uuid,uuid,...>&token= answers every session in 2 queries ({counts, going}); POST toggles one session. 24h TTL enforced at read-time (created_at filter) so correctness never depends on deletion; physical cleanupStale() only runs on POST. Per-IP in-memory rate limit: separate GET (30/min) and POST (10/min) buckets, map sweeps expired entries past 1000 keys
-  api/newsletter/route.ts  — newsletter signup (service role)
+  api/t/route.ts           — insert-only first-party tracking endpoint; uses EVENTS_DATABASE_URL and drops admin paths and bots
+  api/newsletter/route.ts  — newsletter signup
   api/weather/route.ts     — Toronto current weather via Open-Meteo (returns temp/label/WMO code, 30min cache)
   api/embed/[slug]/route.ts — embeddable venue schedule HTML (XSS-escaped), uses lib/data.ts
-  sitemap.ts               — dynamic sitemap (static routes + approved venues)
-  robots.ts                — robots.txt (blocks /admin)
-  manifest.ts              — PWA manifest
-  opengraph-image.tsx      — branded OG share image (edge runtime)
-  favicon.ico              — volleyball mark, 16/32/48/256. Static, generated by scripts/make-icons.py
-  icon.png / apple-icon.png — 256 + 180 app icons (static PNGs; the old emoji ImageResponse routes are gone — Satori emoji rendering depended on edge-runtime fonts)
+  sitemap.ts               — static routes (/, /venues, /brand, /add-your-game, /contact, /privacy, /terms) + approved venues, all from SITE_URL
+  robots.ts                — allows /, disallows /api/ only (admin is kept out of the index by noindex, not advertised in robots.txt)
+  manifest.ts              — PWA manifest (#1C1917)
+  opengraph-image.tsx      — site share card (Node runtime, lib/og.tsx)
+  favicon.ico, icon.png, apple-icon.png — generated by `npm run brand`
 
 components/
-  HomeClient.tsx           — client shell (type + day filter state, mobile drawer)
-  Map.tsx                  — MapLibre map with teardrop SVG pins (client, ssr: false); marker effect diffs venues by id
-  MapPin.tsx               — createPinElement() — returns HTMLElement (not React)
-  VenuePopover.tsx         — card on pin click, directions link, WeatherChip for outdoor venues
-  LiveFeed.tsx             — today's sessions sidebar, Lucide empty state; filters via lib/filters.ts
-  SessionRow.tsx           — THE session template, used by LiveFeed + VenuePopover + venue page. Collapsed = 2 lines (status dot, time, cost chip / venue-or-title, skill, type); expanded = notes, address + directions, RSVP, share, calendar, register. Deep links (#session-<id>) auto-open via useSyncExternalStore, not a setState effect, so SSR and first client render agree
-  Filters.tsx              — type pills always visible; day + cost + skill rows behind a mobile toggle (active-count badge), always shown ≥md
-  CostChip.tsx             — Free/Drop-in/Register colored pill
-  RsvpButton.tsx           — anon localStorage RSVP toggle (token resets daily). Mounts enqueue into a microtask-flushed batch → ONE GET for all visible sessions; shared cache + sync event keeps duplicate mounts (LiveFeed ×2) in sync. Label: "I'm going" / "✓ Going", count on avatar stack
-  MobileNav.tsx            — Lucide bottom nav with aria-current active state
-  NewsletterSignup.tsx     — email capture form (contact page)
-  SearchBar.tsx            — homepage search input
-  ShareButton.tsx          — clipboard-copy share (venue page)
-  WeatherChip.tsx          — temp + condition, Lucide icon mapped from WMO code
-  Logo.tsx                 — SVG volleyball mark (amber)
+  HomeClient.tsx           — client shell: filter state, selection synced to ?venue=<slug> (replaceState + popstate), Escape closes card then sheet, mobile bottom sheet (motion y value, drag from the handle: open / peek / hidden while a card is open), "No games match" empty state
+  Map.tsx                  — MapLibre map. GeoJSON source with clustering (radius 52, max zoom 13, per-type counts); HTML markers diffed against querySourceFeatures on 'render'; pins cached per venue for the map's lifetime; fitBounds on load; branded loading overlay; selection eases the map with an offset so the card never covers the pin
+  MapPin.tsx               — createPinElement / createClusterElement (plain DOM, not React). Pins are role=button, tabindex=0, Enter/Space. MapLibre owns the marker element's transform: animate only inner children (.vm-body, .vm-cluster)
+  VenuePopover.tsx         — motion card: spring in/out, drag down to dismiss, type-coloured header, focus moves to Close on open, today's remaining sessions or "next <day>"
+  LiveFeed.tsx             — desktop sidebar: skeletons until mounted, "Up next · in N min" card, ended rows dimmed, sticky day headers, "Show on map"
+  SessionRow.tsx           — THE session template (LiveFeed + VenuePopover + venue page). Live/soon/ended text is gated by useMounted, because ISR HTML is cached and the clock moved on (that was the React #418 hydration error)
+  Filters.tsx              — glass pill rows with a shared-layout "puck"; refinements slide open on mobile
+  SearchBar.tsx            — "/" focuses, Escape clears, one clear button
+  SiteHeader.tsx           — logo (hover hop), nav with layoutId highlight, "Add your game" CTA
+  MobileNav.tsx            — bottom nav with layoutId indicator
+  MotionProvider.tsx       — <MotionConfig reducedMotion="user">
+  Reveal.tsx               — whileInView fade-up wrapper
+  brand/LogoMark.tsx       — the mark as a motion SVG from lib/brand.json (animate: 'hover' | 'loop' | false)
+  brand/Wordmark.tsx       — live-text wordmark
+  brand/CopyColor.tsx      — hex copy button (brand page)
+  CostChip, RsvpButton, NewsletterSignup, ShareButton, WeatherChip — unchanged roles
 
 lib/
-  data.ts                  — SINGLE public read layer: getVenues/getSessions/getApprovedVenuesAndSessions/getVenueBySlug/getVenueSessions. Owns approved-only rule, mock fallback, error logging. All public pages/routes fetch through this
-  db.ts                    — Neon SQL client from DATABASE_URL (server-only); used by lib/data.ts, admin actions and the API routes
-  admin-session.ts         — HMAC session cookie create/verify + timing-safe compare (secret: ADMIN_SESSION_SECRET or derived from ADMIN_PASSWORD)
-  utils.ts                 — cn, isNewVenue, getVenueColor, getVenueLabel
-  sessions.ts              — getTodaysSessions, isLiveNow, isStartingSoon (Toronto TZ)
-  filters.ts               — matchesFilters/filterSessions: THE filter predicate, shared by HomeClient + LiveFeed + Map. Was hand-rolled in all three and had drifted (Today filtered the map but not the list; the "N total" counter disagreed with the list). Covered by lib/filters.test.ts
+  data.ts                  — SINGLE public read layer. isInSeason also drops one-offs whose date has passed
+  db.ts                    — Neon SQL client from DATABASE_URL (server-only)
+  stats.ts                 — server-side listing stats queries in America/Toronto time
+  tracking.ts              — event names, acquisition channel parsing, and ignore rules
+  admin-session.ts         — HMAC session cookie create/verify + timing-safe compare
+  sessions.ts              — getTodaysSessions, isLiveNow, isStartingSoon, hasEnded, minutesUntilStart, formatStartsIn (Toronto TZ); ended sessions sort below upcoming
+  schedule.ts              — torontoOffset, nextOccurrence (for schema.org startDate)
+  hooks.ts                 — useMounted, useNowTick (useSyncExternalStore)
+  coords.ts                — coordsError: rejects non-numbers, swapped lat/lng, a dropped minus sign, points outside the GTA
+  site.ts                  — SITE_URL (NEXT_PUBLIC_SITE_URL, default volleymaps.vercel.app). Use it for every absolute URL
+  og.tsx                   — renderOg(): shared 1200×630 card. Satori quirks: no 8-digit hex (use rgba), no `inset`, gradients via backgroundImage, fonts must be woff/ttf (vendored in assets/fonts)
+  brand.json               — THE brand source: pin path, ball, seam geometry, colours
+  filters.ts               — THE filter predicate (HomeClient + LiveFeed + Map)
   calendar.ts              — Google Calendar URL + .ics builder
   mapbox.ts                — map style constants (MapLibre/CartoDB — name is legacy)
   mock-data.ts             — fallback data when DATABASE_URL is not set
 
+scripts/make-brand.mjs     — `npm run brand`: every logo SVG/PNG in public/brand, app icons, maskable icon, favicon.ico, from lib/brand.json (opentype.js outlines the wordmark, sharp rasterises)
 types/index.ts             — Venue, GameSession, Filters, CostType, CostFilter interfaces
+docs/                      — data-audit-2026-12-14.md (sessions/venues vs sources), pin-audit-2026-12-14.md (coordinates)
 ```
 </CONTEXT>
 
 <CONTEXT name="design">
 ## Design
 
-"Court Lights" dark theme — warm charcoal bg, amber/gold primary, Mikasa volleyball colors.
-- Beach pins: amber `oklch(0.82 0.17 75)`
-- Indoor accent: blue `oklch(0.70 0.14 218)` (centralized in `getVenueColor()`; map pins themselves use `TYPE_COLORS` hex `#1D4ED8`)
-- Grass pins: green `oklch(0.55 0.18 145)`
-- Live badge: animated pulse ring via `@keyframes ping`
-- WCAG AA: muted-foreground at `oklch(0.65 0.020 70)`, focus-visible rings on all interactive elements
-- Fonts: Barlow Condensed (display) + DM Sans (body)
+"Court Lights" dark theme: warm charcoal, amber primary. Brand guide lives at /brand; lib/brand.json is the single source for the mark and colours, and `npm run brand` regenerates every asset from it. Never hand-edit files in public/brand.
+- Mark: a map pin whose head is a volleyball (three tilted concentric seam pairs clipped to the ball). Amber #F5A524 → #E07B00 gradient
+- Type colours (pins, chips, cluster rings): beach #F59E0B, indoor #3B6CF6 (CSS token oklch(0.58 0.200 263)), grass #22A355. Status: live #3DDC84, soon #F2E94E
+- Fonts: Barlow Condensed 800 italic uppercase for display; DM Sans for body. OG cards vendor Barlow woff files in assets/fonts
+- Utilities in globals.css: glass, grain, floodlight, court-lines, sheen. Put court-lines on its own absolutely positioned layer, never on an element that also holds content
+- Motion: spring panels, shared-layout pills (layoutId), whileInView reveals, pin drop-in and live pulse in CSS. Everything respects prefers-reduced-motion
+- CSS animations on map markers use fill-mode backwards, not both: both holds the last keyframe transform and blocks hover/selected scaling
+- WCAG AA: muted-foreground at oklch(0.65 0.020 70), focus-visible rings everywhere, 44px touch targets on mobile controls
 </CONTEXT>
 
 <STATUS>
 ## Current status
 
+First-party cookieless listing stats are implemented. The admin Stats tab reports sessions, game views, contact clicks and rates, per-game performance, daily counts, channels and top pages. Event writes use optional `EVENTS_DATABASE_URL`; apply `db/schema.sql` before enabling it.
+
 Public repo `nimobenne/volleymaps` (fresh history since 2026-11-24; old private history archived as `nimobenne/volleymaps-archive`). Never commit secrets or personal data, and name the operator only as "Nimo Benne". The production database is Neon. Public pages use mock data when `DATABASE_URL` is unset. Failed public queries show a Court Lights error state on the homepage and venue pages; embeds return a service-unavailable response. Admin login and newsletter signup use in-memory per-IP rate limits. GitHub Actions runs lint, tests, and build on Node 24.
 
-Open:
-- [ ] **Three venue rows for 75 Carl Hall Rd** — `toronto-volleyball-centre`, `momentum-tvc-downsview` (empty), `tvc-the-hangar`. Three stacked pins on one building; merging changes public URLs so it needs a decision
-- [ ] **6 sessions at 4 city facilities** (North York CC ×2, Etobicoke Olympium ×2, Scarborough Village, George Bell Arena) — the live city feed lists no adult volleyball at any of them, so they look stale. Cost left `unknown` rather than assumed free
-- [ ] `momentum-kings-court` has zero sessions — Momentum publishes no volleyball there
-- [ ] Optional: set `ADMIN_SESSION_SECRET` in Vercel (falls back to key derived from ADMIN_PASSWORD)
-- [ ] Visual-test mobile drawer/nav/popover on real devices (iPhone SE + notched)
-- [ ] Cherry Beach organized mixed 6s — add when organizer info available
+2026-12-14 overhaul (one session): audit fixes (hydration #418, map controls overlap, clustering, keyboard pins, Escape, ?venue= deep links, ended sessions sorted last, past one-offs hidden), brand kit and /brand page, motion-based UI, /venues index, Event JSON-LD, per-venue OG cards, admin noindex + data-error banner + coordinate validation, co-located pins fanned out. Data and pin audits are in docs/.
+
+Open: data fixes (need DATABASE_URL; details and sources in docs/data-audit-2026-12-14.md)
+- [ ] **City sync is stale** (last run 2026-11-24; seasons end Dec 14–30). Add geocodes for CKAN locations 24 (Beaches RC), 509 (Joseph J. Piccininni CRC) and 780 (Oakdale CC) to scripts/data/toronto-rec-geocodes.json, then re-run sync-toronto-dropin.mjs before Dec 30. Repeat every ~3 weeks
+- [ ] **TMU**: notes show a staff member's personal email publicly. Remove it, un-feature the session, set the website to the TMU Recreation drop-in schedule. Drop-in is paused until 2027-01-11
+- [ ] **TPASC**: all 4 sessions have wrong times; delete the UTSC session (not public)
+- [ ] **Javelin**: Pakmen and Canoe Landing times and prices are outdated; Eastdale is no longer listed (unpublish)
+- [ ] **Momentum**: De La Salle and TVC sessions are gone (delete); York School cost is $12.98 with holiday closures; momentum-kings-court is really a Javelin venue
+- [ ] Marie Curtis Park address should be 2 Forty Second St (its pin is wrong too, see below); JAM link redirects; Lithuania Park meetup link is dead; Heydon Park unverifiable (unpublish until sourced)
+- [ ] **10 pins are in the wrong place** (lat/lng and sources in docs/pin-audit-2026-12-14.md): javelin-pakmen 4.2 km, momentum-kings-court 2.7 km, marie-curtis-park 1.6 km (pin is on an industrial building), javelin-eastdale 1.2 km, tpasc-adult-drop-in 729 m, lithuania-park-grass-vb 543 m, junction-pickup-volleyball 381 m, momentum-york-school 325 m, toronto-volleyball-centre 313 m, rendezviews-sand-court 304 m (likely). Fix via /admin, which now has a map link per venue
+- [ ] Pins on the right beach but off the courts: Woodbine (Off Limit Sports, Sandsharks) ~400 m east of the courts; the Ashbridges pair is on the parking lot. Eyeball high-park-south-fields, sunnyside-beach and kew-balmy-beach
+- [ ] Decide whether youth-capped city programs (Age Max <= 24) should be excluded by isAdult() in the sync
+- [ ] **Three venue rows for 75 Carl Hall Rd** (toronto-volleyball-centre, momentum-tvc-downsview, tvc-the-hangar). Merging changes public URLs, so it needs a decision
+
+Open: other
+- [ ] Set NEXT_PUBLIC_SITE_URL when a real domain is bought
+- [ ] Optional: set ADMIN_SESSION_SECRET in Vercel
+- [ ] Visual-test the bottom sheet, venue card and nav on real devices (iPhone SE + notched)
+- [ ] Cherry Beach organized mixed 6s: add when organizer info is available
 </STATUS>
 
 <CONTEXT name="next-up">

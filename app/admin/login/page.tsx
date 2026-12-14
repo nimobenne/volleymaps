@@ -1,12 +1,16 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useEffect, useState, useTransition } from 'react'
 import { loginAction } from '../actions'
-import Logo from '@/components/Logo'
+import LogoMark from '@/components/brand/LogoMark'
 
 export default function AdminLoginPage() {
   const [error, setError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
+
+  useEffect(() => {
+    try { window.localStorage.setItem('vm:ignore', '1') } catch { /* Storage can be disabled. */ }
+  }, [])
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -22,7 +26,7 @@ export default function AdminLoginPage() {
     <div className="min-h-screen flex items-center justify-center bg-background px-4">
       <div className="w-full max-w-sm">
         <div className="flex items-center gap-2 mb-8">
-          <Logo className="h-6 w-6 text-primary" />
+          <LogoMark className="h-7 w-7" />
           <span className="font-display font-bold text-xl tracking-wide uppercase">Volley<span className="text-primary">Maps</span> Admin</span>
         </div>
 

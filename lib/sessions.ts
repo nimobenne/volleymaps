@@ -42,9 +42,15 @@ export function getAllSessionsSorted(sessions: GameSession[]): {
 } {
   const { dayOfWeek } = getTorontoNow()
 
+  // Finished games sink below the ones you can still make; order within each
+  // group stays chronological.
   const today = sessions
     .filter(isToday)
-    .sort((a, b) => a.start_time.localeCompare(b.start_time))
+    .sort((a, b) => {
+      const endedA = hasEnded(a), endedB = hasEnded(b)
+      if (endedA !== endedB) return endedA ? 1 : -1
+      return a.start_time.localeCompare(b.start_time)
+    })
 
   const upcoming = sessions
     .filter(s => !isToday(s))
@@ -72,6 +78,29 @@ export function isStartingSoon(session: GameSession, thresholdMinutes = 30): boo
   const { minutes } = getTorontoNow()
   const diff = timeToMinutes(session.start_time) - minutes
   return diff > 0 && diff <= thresholdMinutes
+}
+
+/** Today's session whose end time has already passed (Toronto time). */
+export function hasEnded(session: GameSession): boolean {
+  if (!isToday(session)) return false
+  const { minutes } = getTorontoNow()
+  return minutes > timeToMinutes(session.end_time)
+}
+
+/** Minutes until a today-session starts; null if not today or already started. */
+export function minutesUntilStart(session: GameSession): number | null {
+  if (!isToday(session)) return null
+  const { minutes } = getTorontoNow()
+  const diff = timeToMinutes(session.start_time) - minutes
+  return diff > 0 ? diff : null
+}
+
+/** "in 40 min" / "in 2h 15m": short countdown for a session starting later today. */
+export function formatStartsIn(mins: number): string {
+  if (mins < 60) return `in ${mins} min`
+  const h = Math.floor(mins / 60)
+  const m = mins % 60
+  return m === 0 ? `in ${h}h` : `in ${h}h ${m}m`
 }
 
 export function formatTime(time: string): string {

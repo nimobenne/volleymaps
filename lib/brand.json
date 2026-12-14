@@ -1,0 +1,23 @@
+{
+  "$comment": "Single source for the VolleyMaps mark. Read by components/brand/LogoMark.tsx (React) and scripts/make-brand.mjs (SVG/PNG/ICO exports). Change it here, then run `npm run brand`. Seams are concentric arcs of circles centred outside the ball (unit: ball radius 10), repeated at three rotations and clipped to the ball, so they read as the three panel groups of a volleyball.",
+  "viewBox": "0 0 64 64",
+  "pin": "M32 61.5C32 61.5 8.5 41.6 8.5 25.5A23.5 23.5 0 0 1 55.5 25.5C55.5 41.6 32 61.5 32 61.5Z",
+  "ball": { "cx": 32, "cy": 25.5, "r": 16 },
+  "seamTransform": "translate(32 25.5) rotate(-14) scale(1.6)",
+  "seamArcs": [{ "cy": -19, "r": 12.4 }, { "cy": -19, "r": 16.6 }],
+  "seamRotations": [0, 120, 240],
+  "seamStroke": 1.7,
+  "colors": {
+    "amber": "#F5A524",
+    "amberLight": "#FFC94D",
+    "amberDeep": "#E07B00",
+    "charcoal": "#1C1917",
+    "ink": "#0F0D0B",
+    "cream": "#F3EEE6",
+    "beach": "#F59E0B",
+    "indoor": "#3B6CF6",
+    "grass": "#22A355",
+    "live": "#3DDC84",
+    "soon": "#F2E94E"
+  }
+}

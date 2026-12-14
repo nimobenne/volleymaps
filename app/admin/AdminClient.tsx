@@ -1,8 +1,10 @@
 'use client'
 
-import { useState, useTransition, useRef } from 'react'
+import { useEffect, useId, useState, useTransition, useRef } from 'react'
+import LogoMark from '@/components/brand/LogoMark'
 import { useRouter } from 'next/navigation'
 import { Submission, Venue, GameSession } from '@/types'
+import type { ListingStats, StatsDays } from '@/lib/stats'
 import {
   rejectSubmission, approveSubmission, addVenue, updateVenue,
   addSession, updateSession, deleteSession, logoutAction,
@@ -14,8 +16,11 @@ function toSlug(name: string) {
   return name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
 }
 
-export default function AdminClient({ submissions, venues, sessions }: { submissions: Submission[]; venues: Venue[]; sessions: GameSession[] }) {
-  const [tab, setTab] = useState<'submissions' | 'history' | 'venues'>('submissions')
+export default function AdminClient({ submissions, venues, sessions, stats, loadError = null }: { submissions: Submission[]; venues: Venue[]; sessions: GameSession[]; stats: ListingStats; loadError?: string | null }) {
+  const [tab, setTab] = useState<'submissions' | 'history' | 'venues' | 'stats'>('submissions')
+  useEffect(() => {
+    try { window.localStorage.setItem('vm:ignore', '1') } catch { /* Storage can be disabled. */ }
+  }, [])
   const pending = submissions.filter(s => s.status === 'pending')
   const decided = submissions.filter(s => s.status !== 'pending')
 
@@ -23,24 +28,32 @@ export default function AdminClient({ submissions, venues, sessions }: { submiss
     submissions: `Submissions ${pending.length > 0 ? `(${pending.length})` : ''}`,
     history: `History ${decided.length > 0 ? `(${decided.length})` : ''}`,
     venues: 'Venues',
+    stats: 'Stats',
   }
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-8">
+    <div className="max-w-6xl mx-auto px-4 py-8">
       <div className="flex items-center justify-between mb-8">
         <div className="flex items-center gap-2">
-          <span className="text-xl">🏐</span>
-          <span className="font-display font-bold text-xl tracking-wide uppercase">Admin</span>
+          <LogoMark className="h-7 w-7" />
+          <span className="font-display font-extrabold italic text-2xl tracking-wide uppercase">Admin</span>
         </div>
         <form action={logoutAction}>
-          <button type="submit" className="text-xs text-muted-foreground hover:text-foreground transition-colors">
+          <button type="submit" className="rounded-full border border-border px-3 py-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted transition-colors">
             Sign out
           </button>
         </form>
       </div>
 
-      <div className="flex gap-1 mb-6 border border-border rounded-lg p-1 w-fit">
-        {(['submissions', 'history', 'venues'] as const).map(t => (
+      {loadError && (
+        <div role="alert" className="mb-6 rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm">
+          <p className="font-semibold text-destructive">Could not load admin data</p>
+          <p className="mt-0.5 text-muted-foreground">{loadError}</p>
+        </div>
+      )}
+
+      <div className="flex gap-1 mb-6 border border-border rounded-lg p-1 w-fit max-w-full overflow-x-auto">
+        {(['submissions', 'history', 'venues', 'stats'] as const).map(t => (
           <button
             key={t}
             onClick={() => setTab(t)}
@@ -56,7 +69,97 @@ export default function AdminClient({ submissions, venues, sessions }: { submiss
       {tab === 'submissions' && <SubmissionsTab submissions={pending} />}
       {tab === 'history' && <HistoryTab submissions={decided} />}
       {tab === 'venues' && <VenuesTab venues={venues} sessions={sessions} />}
+      {tab === 'stats' && <StatsTab stats={stats} />}
     </div>
+  )
+}
+
+function StatsTab({ stats }: { stats: ListingStats }) {
+  const router = useRouter()
+  const totals = [
+    ['Sessions', stats.totals.sessions.toLocaleString()],
+    ['Game views', stats.totals.gameViews.toLocaleString()],
+    ['Contact clicks', stats.totals.contactClicks.toLocaleString()],
+    ['Contact click rate', `${stats.totals.contactRate.toFixed(1)}%`],
+  ]
+
+  function changeWindow(days: StatsDays) {
+    router.push(`/admin?days=${days}`)
+  }
+
+  return (
+    <section className="flex flex-col gap-8">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-display font-bold text-xl uppercase tracking-wide">Listing stats</h2>
+        <div className="flex gap-1 border border-border rounded-lg p-1" aria-label="Stats window">
+          {([7, 30, 90] as const).map(days => (
+            <button key={days} type="button" onClick={() => changeWindow(days)}
+              aria-pressed={stats.days === days}
+              className={`text-sm font-semibold px-3 py-1.5 rounded-md ${stats.days === days ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`}>
+              {days} days
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
+        {totals.map(([label, value]) => (
+          <div key={label} className="border border-border rounded-xl p-4 bg-card">
+            <p className="text-xs text-muted-foreground">{label}</p>
+            <p className="font-display font-bold text-2xl mt-1 tabular-nums">{value}</p>
+          </div>
+        ))}
+      </div>
+
+      <div className="border border-border rounded-xl overflow-hidden">
+        <h3 className="font-display font-bold uppercase tracking-wide px-4 py-3 border-b border-border">Per game</h3>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="text-xs text-muted-foreground bg-card">
+              <tr>{['Venue', 'Game', 'Featured', 'Views', 'Contact clicks', 'Directions clicks'].map(label => <th key={label} className="text-left font-medium px-4 py-2 whitespace-nowrap">{label}</th>)}</tr>
+            </thead>
+            <tbody>
+              {stats.games.map((game, index) => (
+                <tr key={`${game.venueName}-${game.title}-${index}`} className="border-t border-border">
+                  <td className="px-4 py-2.5">{game.venueName}</td><td className="px-4 py-2.5">{game.title}</td>
+                  <td className="px-4 py-2.5">{game.featured ? 'Yes' : 'No'}</td>
+                  <td className="px-4 py-2.5 tabular-nums">{game.views.toLocaleString()}</td>
+                  <td className="px-4 py-2.5 tabular-nums">{game.contactClicks.toLocaleString()}</td>
+                  <td className="px-4 py-2.5 tabular-nums">{game.directionsClicks.toLocaleString()}</td>
+                </tr>
+              ))}
+              {stats.games.length === 0 && <tr><td colSpan={6} className="px-4 py-5 text-muted-foreground">No games found.</td></tr>}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div className="grid lg:grid-cols-2 gap-6">
+        <div className="border border-border rounded-xl overflow-hidden">
+          <h3 className="font-display font-bold uppercase tracking-wide px-4 py-3 border-b border-border">Daily activity</h3>
+          <div className="overflow-x-auto"><table className="w-full text-sm">
+            <thead className="text-xs text-muted-foreground bg-card"><tr>{['Day', 'Sessions', 'Game views', 'Contact clicks'].map(label => <th key={label} className="text-left font-medium px-4 py-2">{label}</th>)}</tr></thead>
+            <tbody>{stats.daily.map(row => <tr key={row.day} className="border-t border-border">
+              <td className="px-4 py-2">{new Date(`${row.day}T12:00:00`).toLocaleDateString('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric' })}</td>
+              <td className="px-4 py-2 tabular-nums">{row.sessions}</td><td className="px-4 py-2 tabular-nums">{row.gameViews}</td><td className="px-4 py-2 tabular-nums">{row.contactClicks}</td>
+            </tr>)}</tbody>
+          </table></div>
+        </div>
+
+        <div className="grid sm:grid-cols-2 gap-6">
+          <div className="border border-border rounded-xl overflow-hidden">
+            <h3 className="font-display font-bold uppercase tracking-wide px-4 py-3 border-b border-border">Channels</h3>
+            <ul>{stats.channels.map(row => <li key={row.channel} className="flex justify-between gap-3 px-4 py-2 border-b border-border last:border-0 text-sm"><span>{row.channel}</span><span className="tabular-nums">{row.sessions}</span></li>)}
+              {stats.channels.length === 0 && <li className="px-4 py-3 text-sm text-muted-foreground">No channel data.</li>}</ul>
+          </div>
+          <div className="border border-border rounded-xl overflow-hidden">
+            <h3 className="font-display font-bold uppercase tracking-wide px-4 py-3 border-b border-border">Top pages</h3>
+            <ol>{stats.pages.map((row, index) => <li key={row.path} className="flex justify-between gap-3 px-4 py-2 border-b border-border last:border-0 text-sm"><span className="min-w-0 truncate"><span className="text-muted-foreground mr-2">{index + 1}.</span>{row.path}</span><span className="tabular-nums">{row.views}</span></li>)}
+              {stats.pages.length === 0 && <li className="px-4 py-3 text-sm text-muted-foreground">No page data.</li>}</ol>
+          </div>
+        </div>
+      </div>
+    </section>
   )
 }
 
@@ -410,6 +513,14 @@ function VenueRow({ venue: v, sessions }: { venue: Venue; sessions: GameSession[
               <FormField label="City" name="city" defaultValue={v.city} required />
               <FormField label="Lat" name="lat" defaultValue={String(v.lat)} required />
               <FormField label="Lng" name="lng" defaultValue={String(v.lng)} required />
+              <a
+                href={`https://www.openstreetmap.org/?mlat=${v.lat}&mlon=${v.lng}#map=18/${v.lat}/${v.lng}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="col-span-2 -mt-1 w-fit text-xs font-semibold text-primary hover:underline"
+              >
+                Check this pin on a map ↗
+              </a>
               <FormField label="Website" name="website" defaultValue={v.website} />
               <div className="flex flex-col gap-1">
                 <label className="text-xs text-muted-foreground">Type</label>
@@ -608,11 +719,14 @@ function FormField({
   label: string; name: string; type?: string; required?: boolean; placeholder?: string
   defaultValue?: string; value?: string; onChange?: (e: React.ChangeEvent<HTMLInputElement>) => void
 }) {
+  // Unique per instance: every venue row renders its own lat/lng form, so
+  // id={name} gave the page dozens of duplicate ids and mis-wired labels.
+  const id = `${name}-${useId()}`
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={name} className="text-xs text-muted-foreground">{label}</label>
+      <label htmlFor={id} className="text-xs text-muted-foreground">{label}</label>
       <input
-        id={name} name={name} type={type} required={required} placeholder={placeholder}
+        id={id} name={name} type={type} required={required} placeholder={placeholder}
         defaultValue={defaultValue} value={value} onChange={onChange}
         className="rounded-lg border border-border bg-muted px-3 py-2 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
       />

@@ -34,6 +34,9 @@ export function torontoToday(): string {
 // September. A session not yet started (season_start in the future) is dropped
 // the same way.
 export function isInSeason(session: GameSession, today = torontoToday()): boolean {
+  // A one-off is its own one-day season. Without this, dated city sessions from
+  // November were still listed in December (data audit, 2026-12-14).
+  if (!session.recurring && session.specific_date && session.specific_date < today) return false
   if (session.season_start && session.season_start > today) return false
   return !session.season_end || session.season_end >= today
 }

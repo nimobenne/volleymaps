@@ -7,6 +7,7 @@ import { dbResult } from '@/lib/db'
 import { safeHttpUrl } from '@/lib/safe-url'
 import { createAdminSession, destroyAdminSession, isAdminAuthenticated, safeEqual } from '@/lib/admin-session'
 import { getClientIp, isRateLimited } from '@/lib/rate-limit'
+import { coordsError } from '@/lib/coords'
 
 function toSlug(name: string) {
   return name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
@@ -53,7 +54,8 @@ export async function approveSubmission(formData: FormData) {
   const website = safeHttpUrl(formData.get('website') as string)
   const slugInput = (formData.get('slug') as string) || toSlug(name)
 
-  if (isNaN(lat) || isNaN(lng)) return { error: 'Lat/Lng must be valid numbers' }
+  const coordsProblem = coordsError(lat, lng)
+  if (coordsProblem) return { error: coordsProblem }
 
   const { error: venueError } = await dbResult(
     'INSERT INTO venues (name, address, city, type, lat, lng, website, slug, approved) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,true)',
@@ -83,7 +85,8 @@ export async function updateVenue(formData: FormData) {
   const website = safeHttpUrl(formData.get('website') as string)
   const slugInput = (formData.get('slug') as string) || toSlug(name)
 
-  if (isNaN(lat) || isNaN(lng)) return { error: 'Lat/Lng must be valid numbers' }
+  const coordsProblem = coordsError(lat, lng)
+  if (coordsProblem) return { error: coordsProblem }
 
   const { error } = await dbResult(
     'UPDATE venues SET name=$1, address=$2, city=$3, type=$4, lat=$5, lng=$6, website=$7, slug=$8 WHERE id=$9',
@@ -169,7 +172,8 @@ export async function addVenue(formData: FormData) {
   const website = safeHttpUrl(formData.get('website') as string)
   const slugInput = (formData.get('slug') as string) || toSlug(name)
 
-  if (isNaN(lat) || isNaN(lng)) return { error: 'Lat/Lng must be valid numbers' }
+  const coordsProblem = coordsError(lat, lng)
+  if (coordsProblem) return { error: coordsProblem }
 
   const { data: venues, error: venueError } = await dbResult<{ id: string }>(
     'INSERT INTO venues (name, address, city, type, lat, lng, website, slug, approved) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,true) RETURNING id',

@@ -4,11 +4,11 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: 'VolleyMaps',
     short_name: 'VolleyMaps',
-    description: 'Find pickup volleyball in Toronto — beach, grass, and indoor sessions.',
+    description: 'Find pickup volleyball in Toronto: beach, grass and indoor games on one live map.',
     start_url: '/',
     display: 'standalone',
-    background_color: '#1c1917',
-    theme_color: '#d97706',
+    background_color: '#1C1917',
+    theme_color: '#1C1917',
     icons: [
       {
         src: '/icon.png',

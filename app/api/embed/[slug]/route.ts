@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server'
 import { getVenueBySlug, getVenueSessions, PublicDataError } from '@/lib/data'
 import type { GameSession, Venue } from '@/types'
+import { SITE_URL } from '@/lib/site'
 
 export const revalidate = 1800
 
@@ -89,7 +90,7 @@ ${oneOffs.length ? `
   <div class="day-label">One-time events</div>
   ${oneOffs.map(sessionRow).join('')}
 ` : ''}
-<div class="footer">Schedule via <a href="https://volleymaps.vercel.app/venues/${encodeURIComponent(slug)}" target="_blank">VolleyMaps</a></div>
+<div class="footer">Schedule via <a href="${SITE_URL}/venues/${encodeURIComponent(slug)}" target="_blank">VolleyMaps</a></div>
 </body>
 </html>`
 

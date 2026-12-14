@@ -1,16 +1,19 @@
-import { Venue, GameSession } from '@/types'
 import { notFound } from 'next/navigation'
-import SessionRow from '@/components/SessionRow'
-import ShareButton from '@/components/ShareButton'
-import { MapPin, ExternalLink, ArrowLeft, Waves, Trees, Building2, Navigation } from 'lucide-react'
-import { Separator } from '@/components/ui/separator'
-import { DAY_NAMES_FULL } from '@/lib/sessions'
 import Link from 'next/link'
 import Image from 'next/image'
-import { getVenueColor, getVenueLabel } from '@/lib/utils'
-import DataLoadError from '@/components/DataLoadError'
-import { getVenueBySlug, getVenueSessions, PublicDataError } from '@/lib/data'
 import type { Metadata } from 'next'
+import { MapPin, ExternalLink, ArrowLeft, Waves, Trees, Building2, CalendarDays, Wallet, Gauge, Map as MapIcon } from 'lucide-react'
+import type { Venue, GameSession } from '@/types'
+import SessionRow from '@/components/SessionRow'
+import ShareButton from '@/components/ShareButton'
+import Reveal from '@/components/Reveal'
+import DataLoadError from '@/components/DataLoadError'
+import { DAY_NAMES_FULL } from '@/lib/sessions'
+import { getVenueColor, getVenueLabel } from '@/lib/utils'
+import { getVenueBySlug, getVenueSessions, PublicDataError } from '@/lib/data'
+import { nextOccurrence } from '@/lib/schedule'
+import { SITE_URL } from '@/lib/site'
+import DirectionsLink from '@/components/VenueDirectionsLink'
 
 export const revalidate = 3600
 
@@ -18,27 +21,48 @@ interface PageProps {
   params: Promise<{ slug: string }>
 }
 
+const TYPE_ICON = { beach: Waves, grass: Trees, indoor: Building2 } as const
+const SCHEMA_DAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+
+function daysSummary(sessions: GameSession[]): string {
+  const days = [...new Set(sessions.filter(s => s.day_of_week != null).map(s => s.day_of_week as number))].sort()
+  if (days.length === 0) return ''
+  if (days.length === 7) return 'every day'
+  return days.map(d => DAY_NAMES_FULL[d].slice(0, 3)).join(', ')
+}
+
+function costSummary(sessions: GameSession[]): string {
+  const types = new Set(sessions.map(s => s.cost_type))
+  if (types.size === 1 && types.has('free')) return 'Free'
+  if (types.has('free')) return 'Free + paid'
+  if (types.has('paid')) return 'Drop-in fee'
+  if (types.has('registration')) return 'Register'
+  return 'Varies'
+}
+
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params
   let venue: Venue | null
+  let sessions: GameSession[] = []
   try {
     venue = await getVenueBySlug(slug)
+    if (venue) sessions = await getVenueSessions(venue.id)
   } catch (error) {
-    if (error instanceof PublicDataError) return { title: 'VolleyMaps' }
+    if (error instanceof PublicDataError) return { title: 'Venue' }
     throw error
   }
-  if (!venue) return { title: 'Venue Not Found — VolleyMaps' }
-  const typeLabel = venue.type === 'beach' ? 'Beach' : venue.type === 'grass' ? 'Grass' : 'Indoor'
+  if (!venue) return { title: 'Venue not found' }
+  const typeLabel = getVenueLabel(venue.type)
+  const days = daysSummary(sessions)
+  const title = `${venue.name}: ${typeLabel} Volleyball in ${venue.city || 'Toronto'}`
+  const description = sessions.length
+    ? `${typeLabel} pickup volleyball at ${venue.name}, ${venue.address}, ${venue.city || 'Toronto'}. ${sessions.length} session${sessions.length === 1 ? '' : 's'} a week${days ? ` (${days})` : ''}. ${costSummary(sessions)}. Times, prices and directions.`
+    : `${typeLabel} volleyball at ${venue.name}, ${venue.address}, ${venue.city || 'Toronto'}. Schedule and directions on VolleyMaps.`
   return {
-    title: `${venue.name} — VolleyMaps`,
-    description: `${typeLabel} volleyball at ${venue.address}, Toronto. View the full schedule and sessions on VolleyMaps.`,
-    openGraph: {
-      title: `${venue.name} — VolleyMaps`,
-      description: `${typeLabel} volleyball at ${venue.address}, Toronto.`,
-      url: `https://volleymaps.vercel.app/venues/${slug}`,
-      siteName: 'VolleyMaps',
-      type: 'website',
-    },
+    title,
+    description,
+    alternates: { canonical: `/venues/${slug}` },
+    openGraph: { title, description, url: `${SITE_URL}/venues/${slug}`, siteName: 'VolleyMaps', type: 'website' },
   }
 }
 
@@ -58,146 +82,174 @@ export default async function VenuePage({ params }: PageProps) {
 
   const recurring = allSessions.filter(s => s.recurring)
   const oneOffs = allSessions.filter(s => !s.recurring && s.specific_date)
-
-  const byDay = DAY_NAMES_FULL.map((day, i) => ({
-    day,
-    sessions: recurring.filter(s => s.day_of_week === i),
-  })).filter(d => d.sessions.length > 0)
+  const byDay = DAY_NAMES_FULL.map((day, i) => ({ day, sessions: recurring.filter(s => s.day_of_week === i) })).filter(d => d.sessions.length > 0)
 
   const venueColor = getVenueColor(venue.type)
-  const TypeIcon = venue.type === 'beach' ? Waves : venue.type === 'grass' ? Trees : Building2
+  const TypeIcon = TYPE_ICON[venue.type] ?? Building2
   const typeLabel = getVenueLabel(venue.type)
+  const url = `${SITE_URL}/venues/${venue.slug}`
+  const skills = new Set(allSessions.map(s => s.skill_level).filter(l => l !== 'all'))
 
-  const jsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'SportsActivityLocation',
+  const place = {
+    '@type': 'Place',
     name: venue.name,
-    address: {
-      '@type': 'PostalAddress',
-      streetAddress: venue.address,
-      addressLocality: venue.city || 'Toronto',
-      addressRegion: 'ON',
-      addressCountry: 'CA',
-    },
-    url: `https://volleymaps.vercel.app/venues/${venue.slug}`,
-    event: allSessions.map(s => ({
+    address: { '@type': 'PostalAddress', streetAddress: venue.address, addressLocality: venue.city || 'Toronto', addressRegion: 'ON', addressCountry: 'CA' },
+    geo: { '@type': 'GeoCoordinates', latitude: venue.lat, longitude: venue.lng },
+  }
+  // Each session as a SportsEvent with its next real date, plus the weekly
+  // pattern as a Schedule. Google needs startDate to show event results.
+  const events = allSessions.flatMap(s => {
+    const next = nextOccurrence(s)
+    if (!next) return []
+    return [{
       '@type': 'SportsEvent',
-      name: s.title,
-      location: { '@type': 'Place', name: venue.name, address: venue.address },
+      name: `${s.title} at ${venue.name}`,
+      sport: 'Volleyball',
+      startDate: next.start,
+      endDate: next.end,
       eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
       eventStatus: 'https://schema.org/EventScheduled',
-    })),
+      location: place,
+      url: `${url}#session-${s.id}`,
+      ...(s.notes ? { description: s.notes.slice(0, 300) } : {}),
+      ...(s.recurring && s.day_of_week != null
+        ? { eventSchedule: { '@type': 'Schedule', byDay: `https://schema.org/${SCHEMA_DAY[s.day_of_week]}`, repeatFrequency: 'P1W', startTime: s.start_time.slice(0, 5), endTime: s.end_time.slice(0, 5), scheduleTimezone: 'America/Toronto', ...(s.season_end ? { endDate: s.season_end } : {}) } }
+        : {}),
+      ...(s.cost_type === 'free'
+        ? { isAccessibleForFree: true }
+        : s.cost_cents
+          ? { offers: { '@type': 'Offer', price: (s.cost_cents / 100).toFixed(2), priceCurrency: 'CAD', url: s.contact_link || venue.website || url, availability: 'https://schema.org/InStock' } }
+          : {}),
+    }]
+  })
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      { ...place, '@type': 'SportsActivityLocation', '@id': `${url}#place`, url, ...(venue.website ? { sameAs: [venue.website] } : {}) },
+      ...events,
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Venues', item: `${SITE_URL}/venues` },
+          { '@type': 'ListItem', position: 2, name: venue.name, item: url },
+        ],
+      },
+    ],
   }
+
+  const facts = [
+    { Icon: CalendarDays, label: 'Plays', value: daysSummary(allSessions) || 'See schedule' },
+    { Icon: Wallet, label: 'Cost', value: allSessions.length ? costSummary(allSessions) : '–' },
+    { Icon: Gauge, label: 'Level', value: skills.size ? [...skills].map(s => s[0].toUpperCase() + s.slice(1)).join(', ') : 'All levels' },
+  ]
 
   return (
     <>
-    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-    <div className="max-w-2xl mx-auto px-4 py-8">
-      <Link
-        href="/"
-        className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-8 transition-colors"
-      >
-        <ArrowLeft className="h-4 w-4" /> Back to map
-      </Link>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
-      {/* Hero: photo if available, gradient fallback otherwise */}
-      <div className="relative h-52 w-full rounded-xl overflow-hidden mb-6 border border-border">
+      {/* Hero */}
+      <section className="relative overflow-hidden border-b border-border grain">
         {venue.photo_url ? (
-          <Image
-            src={venue.photo_url}
-            alt={venue.name}
-            fill
-            className="object-cover"
-            sizes="(max-width: 672px) 100vw, 672px"
-            priority
-          />
-        ) : (
-          <div
-            className="w-full h-full flex items-end p-4"
-            style={{
-              background: venue.type === 'beach'
-                ? 'linear-gradient(135deg, oklch(0.25 0.06 75) 0%, oklch(0.18 0.03 75) 100%)'
-                : venue.type === 'grass'
-                ? 'linear-gradient(135deg, oklch(0.22 0.06 145) 0%, oklch(0.17 0.03 145) 100%)'
-                : 'linear-gradient(135deg, oklch(0.22 0.06 263) 0%, oklch(0.17 0.03 263) 100%)',
-            }}
-          >
-            <span className="font-display font-bold text-5xl uppercase tracking-wide opacity-20"
-              style={{ color: venueColor }}>
-              {venue.type}
+          <Image src={venue.photo_url} alt="" fill priority className="object-cover opacity-35" sizes="100vw" />
+        ) : null}
+        <div aria-hidden className="absolute inset-0 court-lines" />
+        <div
+          aria-hidden
+          className="absolute inset-0"
+          style={{ background: `radial-gradient(ellipse 70% 90% at 15% 0%, color-mix(in oklch, ${venueColor} 30%, transparent), transparent 70%), linear-gradient(to bottom, transparent 40%, var(--background))` }}
+        />
+        <TypeIcon aria-hidden className="absolute -right-6 top-4 h-56 w-56 opacity-[0.06]" style={{ color: venueColor }} />
+
+        <div className="relative mx-auto max-w-3xl px-4 pb-8 pt-6 md:pb-12 md:pt-10">
+          <Reveal>
+            <Link href="/venues" className="mb-8 inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground">
+              <ArrowLeft className="h-4 w-4" /> All venues
+            </Link>
+          </Reveal>
+          <Reveal delay={0.05}>
+            <span
+              className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold uppercase tracking-widest"
+              style={{ color: venueColor, borderColor: `color-mix(in oklch, ${venueColor} 40%, transparent)`, backgroundColor: `color-mix(in oklch, ${venueColor} 12%, transparent)` }}
+            >
+              <TypeIcon className="h-3.5 w-3.5" /> {typeLabel}
             </span>
-          </div>
-        )}
-      </div>
-
-      <div className="flex items-start justify-between gap-4 mb-2">
-        <h1 className="font-display font-bold text-3xl uppercase tracking-wide leading-tight">
-          {venue.name}
-        </h1>
-        <div className="flex items-center gap-2 shrink-0 mt-1">
-          <span className="flex items-center gap-1 text-xs font-bold uppercase tracking-widest" style={{ color: venueColor }}>
-            <TypeIcon className="h-3.5 w-3.5" /> {typeLabel}
-          </span>
-          <ShareButton url={`https://volleymaps.vercel.app/venues/${venue.slug}`} />
+          </Reveal>
+          <Reveal delay={0.1}>
+            <h1 className="mt-3 font-display text-4xl font-extrabold uppercase italic leading-[0.95] tracking-wide md:text-6xl">{venue.name}</h1>
+          </Reveal>
+          <Reveal delay={0.15}>
+            <p className="mt-3 flex items-center gap-1.5 text-sm text-muted-foreground">
+              <MapPin className="h-4 w-4 shrink-0" />
+              {venue.address}{venue.city ? `, ${venue.city}` : ''}
+            </p>
+          </Reveal>
+          <Reveal delay={0.2} className="mt-6 flex flex-wrap items-center gap-2">
+            <DirectionsLink venue={venue} />
+            <Link href={`/?venue=${venue.slug}`} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border bg-card/60 px-5 text-sm font-semibold backdrop-blur transition-colors hover:bg-muted">
+              <MapIcon className="h-4 w-4" /> See on map
+            </Link>
+            {venue.website && (
+              <a href={venue.website} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border bg-card/60 px-5 text-sm font-semibold backdrop-blur transition-colors hover:bg-muted">
+                Website <ExternalLink className="h-3.5 w-3.5" />
+              </a>
+            )}
+            <ShareButton url={url} />
+          </Reveal>
         </div>
-      </div>
-
-      <p className="flex items-center gap-1.5 text-sm text-muted-foreground mb-1">
-        <MapPin className="h-4 w-4 shrink-0" />
-        {venue.address}{venue.city ? `, ${venue.city}` : ''}
-      </p>
-      <a
-        href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${venue.address}, ${venue.city || 'Toronto'}, ON`)}`}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="flex w-fit items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors mt-1 mb-2 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded"
-      >
-        <Navigation className="h-3 w-3" /> Get directions
-      </a>
-
-      {venue.website && (
-        <a
-          href={venue.website}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex w-fit items-center gap-1.5 text-sm font-medium text-primary hover:underline mt-3 mb-2"
-        >
-          Visit website <ExternalLink className="h-3.5 w-3.5" />
-        </a>
-      )}
-
-      <Separator className="my-6" />
-
-      <section>
-        <h2 className="font-display font-bold text-xl uppercase tracking-wide mb-5">Weekly Schedule</h2>
-        {byDay.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No recurring sessions listed yet.</p>
-        ) : (
-          <div className="flex flex-col gap-6">
-            {byDay.map(({ day, sessions: daySessions }) => (
-              <div key={day}>
-                <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-1">{day}</h3>
-                {daySessions.map(s => (
-                  <SessionRow key={s.id} session={s} venue={venue} showVenueName={false} />
-                ))}
-              </div>
-            ))}
-          </div>
-        )}
       </section>
 
-      {oneOffs.length > 0 && (
-        <>
-          <Separator className="my-6" />
-          <section>
-            <h2 className="font-display font-bold text-xl uppercase tracking-wide mb-5">Upcoming One-Offs</h2>
-            {oneOffs.map(s => (
-              <SessionRow key={s.id} session={s} venue={venue} showVenueName={false} />
-            ))}
+      <div className="mx-auto max-w-3xl px-4 pb-24 pt-8">
+        {/* Quick facts */}
+        <div className="grid grid-cols-3 gap-2 md:gap-3">
+          {facts.map(({ Icon, label, value }, i) => (
+            <Reveal key={label} delay={0.05 * i} className="rounded-2xl border border-border bg-card p-3 md:p-4">
+              <Icon className="mb-2 h-4 w-4 text-primary" aria-hidden />
+              <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">{label}</p>
+              <p className="mt-0.5 font-display text-base font-bold uppercase italic leading-tight md:text-lg">{value}</p>
+            </Reveal>
+          ))}
+        </div>
+
+        <section className="mt-10">
+          <Reveal>
+            <h2 className="mb-5 font-display text-2xl font-extrabold uppercase italic tracking-wide">Weekly schedule</h2>
+          </Reveal>
+          {byDay.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No recurring sessions listed right now.</p>
+          ) : (
+            <div className="flex flex-col gap-3">
+              {byDay.map(({ day, sessions: daySessions }, i) => (
+                <Reveal key={day} delay={Math.min(i, 6) * 0.04} className="rounded-2xl border border-border bg-card px-4 pb-1 pt-3">
+                  <h3 className="mb-1 flex items-center gap-2 font-display text-sm font-bold uppercase italic tracking-[0.14em] text-muted-foreground">
+                    <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: venueColor }} />
+                    {day}
+                  </h3>
+                  {daySessions.map(s => <SessionRow key={s.id} session={s} venue={venue} showVenueName={false} />)}
+                </Reveal>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {oneOffs.length > 0 && (
+          <section className="mt-10">
+            <Reveal>
+              <h2 className="mb-5 font-display text-2xl font-extrabold uppercase italic tracking-wide">Upcoming one-offs</h2>
+            </Reveal>
+            <Reveal className="rounded-2xl border border-border bg-card px-4 pb-1 pt-2">
+              {oneOffs.map(s => <SessionRow key={s.id} session={s} venue={venue} showVenueName={false} />)}
+            </Reveal>
           </section>
-        </>
-      )}
-    </div>
+        )}
+
+        <Reveal className="mt-12 rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/10 to-transparent p-5">
+          <p className="font-display text-lg font-extrabold uppercase italic tracking-wide">Run games here?</p>
+          <p className="mt-1 text-sm text-muted-foreground">Times changed or something missing? Tell us and we&apos;ll fix the listing.</p>
+          <Link href="/add-your-game" className="mt-3 inline-flex items-center gap-1.5 text-sm font-bold text-primary hover:underline">
+            Update this listing <ArrowLeft className="h-4 w-4 rotate-180" />
+          </Link>
+        </Reveal>
+      </div>
     </>
   )
 }

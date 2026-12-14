@@ -1,80 +1,152 @@
 'use client'
 
-import { useState, useRef, useEffect } from 'react'
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import dynamic from 'next/dynamic'
-import { Venue, GameSession, TypeFilter, SkillFilter, DayFilter, CostFilter } from '@/types'
-import { getTodaysSessions } from '@/lib/sessions'
+import { AnimatePresence, motion, animate, useDragControls, useMotionValue, type PanInfo } from 'motion/react'
+import { ChevronUp, SearchX } from 'lucide-react'
+import type { Venue, GameSession, TypeFilter, SkillFilter, DayFilter, CostFilter } from '@/types'
+import { getTodaysSessions, hasEnded } from '@/lib/sessions'
 import { matchesFilters, type SessionFilters } from '@/lib/filters'
+import { useMounted, useNowTick } from '@/lib/hooks'
 import Filters from './Filters'
 import LiveFeed from './LiveFeed'
 import SearchBar from './SearchBar'
-import { ChevronUp, ChevronDown } from 'lucide-react'
+import VenuePopover from './VenuePopover'
+import LogoMark from './brand/LogoMark'
 
-const Map = dynamic(() => import('./Map'), { ssr: false })
+function MapLoading() {
+  return (
+    <div className="absolute inset-0 grid place-items-center bg-background grain floodlight" role="status" aria-label="Loading map">
+      <div className="flex flex-col items-center gap-4">
+        <LogoMark animate="loop" className="h-16 w-16" />
+        <div className="h-1.5 w-10 rounded-full bg-black/40 blur-[2px]" aria-hidden />
+        <p className="font-display text-sm font-bold uppercase italic tracking-[0.2em] text-muted-foreground">Loading the courts</p>
+      </div>
+    </div>
+  )
+}
+
+const Map = dynamic(() => import('./Map'), { ssr: false, loading: MapLoading })
 
 interface HomeClientProps {
   venues: Venue[]
   sessions: GameSession[]
 }
 
+// ── ?venue=<slug> as an external store: shareable, and SSR renders "none" ──
+function subscribeToUrl(onChange: () => void) {
+  window.addEventListener('popstate', onChange)
+  return () => window.removeEventListener('popstate', onChange)
+}
+const readVenueParam = () => new URLSearchParams(window.location.search).get('venue')
+
+function subscribeToResize(onChange: () => void) {
+  window.addEventListener('resize', onChange)
+  return () => window.removeEventListener('resize', onChange)
+}
+
+const SHEET_PEEK = 88
+const NAV_H = 56
+const SPRING = { type: 'spring', stiffness: 380, damping: 38, mass: 0.9 } as const
+
 export default function HomeClient({ venues, sessions }: HomeClientProps) {
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('all')
   const [skillFilter, setSkillFilter] = useState<SkillFilter>('all')
   const [dayFilter, setDayFilter] = useState<DayFilter>('all')
   const [costFilter, setCostFilter] = useState<CostFilter>('all')
-  const [drawerOpen, setDrawerOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [userCoords, setUserCoords] = useState<{ lat: number; lng: number } | null>(null)
-  const touchStartY = useRef<number | null>(null)
+  const [sheetOpen, setSheetOpen] = useState(false)
+  // undefined = follow the URL; string/null = the visitor has since picked.
+  const [picked, setPicked] = useState<string | null | undefined>(undefined)
 
-  // Fix iOS Safari 100vh bug: track the real viewport height in a CSS var
+  const mounted = useMounted()
+  const tick = useNowTick(60_000)
+  const urlSlug = useSyncExternalStore(subscribeToUrl, readVenueParam, () => null)
+  const viewportH = useSyncExternalStore(subscribeToResize, () => window.innerHeight, () => 800)
+
+  const venueById = useMemo(() => Object.fromEntries(venues.map(v => [v.id, v])), [venues])
+  const filters: SessionFilters = useMemo(
+    () => ({ type: typeFilter, skill: skillFilter, day: dayFilter, cost: costFilter, query: searchQuery }),
+    [typeFilter, skillFilter, dayFilter, costFilter, searchQuery],
+  )
+  const sessionMatches = useCallback(
+    (s: GameSession) => matchesFilters(s, venueById[s.venue_id], filters),
+    [venueById, filters],
+  )
+  const matching = useMemo(() => sessions.filter(sessionMatches), [sessions, sessionMatches])
+
+  const selectedId = picked !== undefined ? picked : (venues.find(v => v.slug === urlSlug)?.id ?? null)
+  const selectedVenue = selectedId ? venueById[selectedId] ?? null : null
+  // A card for a venue the filters just hid would describe something no longer on the map.
+  const anyFilter = typeFilter !== 'all' || skillFilter !== 'all' || dayFilter !== 'all' || costFilter !== 'all' || searchQuery.trim() !== ''
+  const visibleSelected =
+    selectedVenue && (!anyFilter || matching.some(s => s.venue_id === selectedVenue.id)) ? selectedVenue : null
+
+  const select = useCallback((id: string | null) => {
+    setPicked(id)
+    if (id) setSheetOpen(false)
+    const url = new URL(window.location.href)
+    const slug = id ? venueById[id]?.slug : null
+    if (slug) url.searchParams.set('venue', slug)
+    else url.searchParams.delete('venue')
+    window.history.replaceState(null, '', url)
+  }, [venueById])
+
   useEffect(() => {
-    function setVh() {
-      document.documentElement.style.setProperty('--vh', `${window.innerHeight * 0.01}px`)
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      if (visibleSelected) select(null)
+      else if (sheetOpen) setSheetOpen(false)
     }
-    setVh()
-    window.addEventListener('resize', setVh)
-    return () => window.removeEventListener('resize', setVh)
-  }, [])
-
-  const venueMap = Object.fromEntries(venues.map(v => [v.id, v]))
-
-  const filters: SessionFilters = {
-    type: typeFilter, skill: skillFilter, day: dayFilter, cost: costFilter, query: searchQuery,
-  }
-  // Counts run through the same predicate the feed does, so the drawer header
-  // can no longer advertise games the list underneath it is filtering out.
-  const sessionMatches = (s: GameSession) => matchesFilters(s, venueMap[s.venue_id], filters)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [visibleSelected, sheetOpen, select])
 
   function clearFilters() {
     setTypeFilter('all'); setSkillFilter('all'); setDayFilter('all'); setCostFilter('all'); setSearchQuery('')
   }
 
-  const todayCount = getTodaysSessions(sessions).filter(sessionMatches).length
-  const totalCount = sessions.filter(sessionMatches).length
+  // Time-dependent numbers only exist on the client. The homepage HTML is
+  // cached (ISR), so a server-rendered "8 games today" can be hours stale by
+  // the time it hydrates, and that mismatch threw React error #418 in prod.
+  void tick
+  const todayLeft = mounted ? getTodaysSessions(matching).filter(s => !hasEnded(s)).length : 0
+  const totalCount = matching.length
 
-  function handleTouchStart(e: React.TouchEvent) {
-    touchStartY.current = e.touches[0].clientY
-  }
+  // ── Phone sheet: drag the handle; springs between peek / open / hidden ──
+  const sheetH = Math.round(viewportH * 0.72)
+  const target = visibleSelected ? sheetH + 12 : sheetOpen ? 0 : sheetH - SHEET_PEEK
+  const y = useMotionValue(sheetH + 12)
+  const dragControls = useDragControls()
+  useEffect(() => {
+    const controls = animate(y, target, SPRING)
+    return () => controls.stop()
+  }, [target, y])
 
-  function handleTouchEnd(e: React.TouchEvent) {
-    if (touchStartY.current === null) return
-    const delta = touchStartY.current - e.changedTouches[0].clientY
-    if (delta > 40) setDrawerOpen(true)
-    if (delta < -40) setDrawerOpen(false)
-    touchStartY.current = null
+  function onSheetDragEnd(_: unknown, info: PanInfo) {
+    const flingDown = info.velocity.y > 450 || info.offset.y > 90
+    const flingUp = info.velocity.y < -450 || info.offset.y < -60
+    if (sheetOpen && flingDown) setSheetOpen(false)
+    else if (!sheetOpen && flingUp) setSheetOpen(true)
+    else animate(y, target, SPRING)
   }
 
   return (
-    <div className="relative flex h-full overflow-hidden" style={{ height: '100%' }}>
+    <div className="relative flex h-full overflow-hidden">
       <div className="relative flex-1">
         {/* Court Lights: warm floodlight falloff from the top of the map */}
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-x-0 top-0 h-48 z-[5]"
-          style={{ background: 'radial-gradient(ellipse 130% 100% at 50% -30%, oklch(0.82 0.17 75 / 9%), transparent 65%)' }}
+          className="pointer-events-none absolute inset-x-0 top-0 z-[5] h-56"
+          style={{ background: 'radial-gradient(ellipse 120% 100% at 50% -40%, oklch(0.13 0.008 65 / 70%), oklch(0.82 0.17 75 / 6%) 45%, transparent 75%)' }}
         />
-        <div className="absolute top-3 left-1/2 -translate-x-1/2 z-10 pointer-events-auto flex flex-col items-center gap-2 w-[calc(100vw-1rem)] sm:w-auto">
+        <motion.div
+          className="pointer-events-auto absolute left-1/2 top-3 z-10 flex w-[calc(100vw-1rem)] -translate-x-1/2 flex-col items-center gap-2 sm:w-auto"
+          initial={{ opacity: 0, y: -12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1], delay: 0.15 }}
+        >
           <SearchBar value={searchQuery} onChange={setSearchQuery} />
           <Filters
             typeFilter={typeFilter}
@@ -86,75 +158,119 @@ export default function HomeClient({ venues, sessions }: HomeClientProps) {
             costFilter={costFilter}
             onCostChange={setCostFilter}
           />
-        </div>
+        </motion.div>
 
         <Map
           venues={venues}
           sessions={sessions}
           filters={filters}
-          onPinTap={() => setDrawerOpen(false)}
+          selectedId={visibleSelected?.id ?? null}
+          onSelect={select}
           onGeolocate={setUserCoords}
+          tick={tick}
         />
+
+        {/* Nothing matches: say so on the map, not only inside a collapsed sheet. */}
+        <AnimatePresence>
+          {totalCount === 0 && (
+            <motion.div
+              key="empty"
+              initial={{ opacity: 0, y: 16, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 10, scale: 0.96 }}
+              className="glass absolute left-1/2 top-1/2 z-20 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center rounded-2xl px-6 py-5 text-center"
+              role="status"
+            >
+              <SearchX className="mb-2 h-7 w-7 text-primary" aria-hidden />
+              <p className="font-display text-lg font-bold uppercase italic tracking-wide">No games match</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">Try fewer filters or another search.</p>
+              <button
+                onClick={clearFilters}
+                className="mt-3 rounded-full bg-primary px-4 py-2 text-xs font-bold text-primary-foreground transition hover:brightness-110 active:scale-95"
+              >
+                Clear all filters
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        <AnimatePresence>
+          {visibleSelected && (
+            <VenuePopover
+              key={visibleSelected.id}
+              venue={visibleSelected}
+              sessions={sessions.filter(s => s.venue_id === visibleSelected.id)}
+              onClose={() => select(null)}
+            />
+          )}
+        </AnimatePresence>
       </div>
 
-      <aside className="hidden md:flex w-80 lg:w-96 shrink-0 flex-col border-l border-border bg-card overflow-hidden">
+      <aside className="hidden w-80 shrink-0 flex-col overflow-hidden border-l border-border bg-card md:flex lg:w-96">
         <LiveFeed
           venues={venues}
           sessions={sessions}
           filters={filters}
           userCoords={userCoords}
           onClearFilters={clearFilters}
+          onSelectVenue={select}
+          tick={tick}
         />
       </aside>
 
-      <div
-        className="md:hidden fixed inset-x-0 z-30 bg-card border-t border-border rounded-t-2xl overflow-hidden"
-        style={{
-          height: 'calc(var(--vh, 1vh) * 72)',
-          bottom: 'calc(56px + env(safe-area-inset-bottom, 0px))',
-          transform: drawerOpen ? 'translateY(0)' : 'translateY(calc(100% - 88px))',
-          transition: 'transform 0.32s cubic-bezier(0.32, 0.72, 0, 1)',
-          willChange: 'transform',
-        }}
-      >
-        <button
-          className="w-full flex flex-col items-center pt-2.5 pb-2 active:bg-muted/40 transition-colors touch-none"
-          onClick={() => setDrawerOpen(d => !d)}
-          onTouchStart={handleTouchStart}
-          onTouchEnd={handleTouchEnd}
-          aria-label={drawerOpen ? 'Collapse games list' : 'Expand games list'}
-          aria-expanded={drawerOpen}
+      {/* Phone sheet. Client-only: its position depends on the viewport height. */}
+      {mounted && (
+        <motion.div
+          className="fixed inset-x-0 z-30 overflow-hidden rounded-t-3xl border-t border-white/10 bg-card shadow-[0_-20px_50px_-20px_rgb(0_0_0/0.8)] md:hidden"
+          style={{ y, height: sheetH, bottom: `calc(${NAV_H}px + env(safe-area-inset-bottom, 0px))` }}
+          drag="y"
+          dragListener={false}
+          dragControls={dragControls}
+          dragConstraints={{ top: 0, bottom: sheetH - SHEET_PEEK }}
+          dragElastic={0.06}
+          dragMomentum={false}
+          onDragEnd={onSheetDragEnd}
         >
-          <div className="w-9 h-1 rounded-full bg-border mb-2.5" />
-          <div className="flex w-full items-center justify-between px-4">
-            <div className="flex items-center gap-2.5">
-              <span className="font-display font-bold text-sm uppercase tracking-wide">
-                {todayCount > 0 ? `${todayCount} game${todayCount !== 1 ? 's' : ''} today` : 'Games this week'}
-              </span>
-              {todayCount > 0 && <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />}
-              {totalCount > 0 && (
-                <span className="text-xs text-muted-foreground font-normal normal-case tracking-normal">
-                  {totalCount} total
+          <button
+            className="flex w-full touch-none select-none flex-col items-center pb-2 pt-2.5 transition-colors active:bg-muted/40"
+            onPointerDown={e => dragControls.start(e)}
+            onClick={() => setSheetOpen(o => !o)}
+            aria-label={sheetOpen ? 'Collapse games list' : 'Expand games list'}
+            aria-expanded={sheetOpen}
+          >
+            <div className="mb-2.5 h-1 w-10 rounded-full bg-white/20" />
+            <div className="flex w-full items-center justify-between px-4">
+              <div className="flex items-center gap-2.5">
+                <span className="font-display text-base font-extrabold uppercase italic tracking-wide">
+                  {todayLeft > 0 ? `${todayLeft} game${todayLeft !== 1 ? 's' : ''} left today` : 'Games this week'}
                 </span>
-              )}
+                {todayLeft > 0 && (
+                  <span className="relative flex h-2 w-2">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-60" />
+                    <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
+                  </span>
+                )}
+                {totalCount > 0 && <span className="text-xs text-muted-foreground">{totalCount} this week</span>}
+              </div>
+              <motion.span animate={{ rotate: sheetOpen ? 180 : 0 }} transition={SPRING}>
+                <ChevronUp className="h-4 w-4 text-muted-foreground" />
+              </motion.span>
             </div>
-            {drawerOpen
-              ? <ChevronDown className="h-4 w-4 text-muted-foreground" />
-              : <ChevronUp className="h-4 w-4 text-muted-foreground" />
-            }
-          </div>
-        </button>
+          </button>
 
-        <div className="overflow-y-auto overscroll-contain" style={{ height: 'calc(var(--vh, 1vh) * 72 - 88px)' }}>
-          <LiveFeed
-            venues={venues}
-            sessions={sessions}
-            filters={filters}
-            userCoords={userCoords}
-            onClearFilters={clearFilters}
-          />
-        </div>
-      </div>
+          <div className="overflow-y-auto overscroll-contain" style={{ height: sheetH - SHEET_PEEK }}>
+            <LiveFeed
+              venues={venues}
+              sessions={sessions}
+              filters={filters}
+              userCoords={userCoords}
+              onClearFilters={clearFilters}
+              onSelectVenue={select}
+              tick={tick}
+            />
+          </div>
+        </motion.div>
+      )}
     </div>
   )
 }

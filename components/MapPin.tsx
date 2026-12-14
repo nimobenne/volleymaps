@@ -1,87 +1,113 @@
-export type PinOptions = {
-  color: string
-  isLive: boolean
+import brand from '@/lib/brand.json'
+import type { VenueType } from '@/types'
+
+// Map markers are plain DOM elements (MapLibre owns their position), so these
+// build HTMLElements, not React. Hover, focus, selected and entry animations
+// live in app/globals.css under `.vm-marker` / `.vm-cluster`.
+
+export const TYPE_COLORS: Record<VenueType, string> = {
+  beach: brand.colors.beach,
+  indoor: brand.colors.indoor,
+  grass: brand.colors.grass,
+}
+
+const SVG_NS = 'http://www.w3.org/2000/svg'
+
+// Volleyball seams for the pin head: one arc per panel group, clipped to the ball.
+// Same construction as the logo (lib/brand.json), thinned out for 36px.
+function seamsMarkup(color: string, clipId: string) {
+  const arc = brand.seamArcs[0]
+  const groups = brand.seamRotations
+    .map(r => `<circle transform="rotate(${r})" cx="0" cy="${arc.cy}" r="${arc.r}"/>`)
+    .join('')
+  return `<g clip-path="url(#${clipId})"><g transform="translate(18 15) rotate(-14) scale(0.72)" fill="none" stroke="${color}" stroke-width="2.4">${groups}</g></g>`
+}
+
+let uid = 0
+
+export interface PinOptions {
+  type: VenueType
+  label: string
   isMobile: boolean
+  onActivate: () => void
 }
 
-export const TYPE_COLORS: Record<string, string> = {
-  beach:  '#D97706',
-  indoor: '#1D4ED8',
-  grass:  '#16A34A',
+export function createPinElement({ type, label, isMobile, onActivate }: PinOptions): HTMLElement {
+  const color = TYPE_COLORS[type] ?? TYPE_COLORS.indoor
+  const w = isMobile ? 40 : 34
+  const h = Math.round(w * (44 / 36))
+  const clipId = `vm-pin-clip-${++uid}`
+
+  const el = document.createElement('div')
+  el.className = 'vm-marker'
+  el.setAttribute('role', 'button')
+  el.setAttribute('tabindex', '0')
+  el.setAttribute('aria-label', label)
+  el.style.cssText = `width:${w}px;height:${h}px;`
+
+  const ring = Math.round(w * 1.5)
+  const pulse = document.createElement('div')
+  pulse.className = 'vm-pulse'
+  pulse.style.cssText = `width:${ring}px;height:${ring}px;border:2px solid ${brand.colors.live};left:${(w - ring) / 2}px;top:${Math.round(h * 0.34) - ring / 2}px;`
+  el.appendChild(pulse)
+
+  const body = document.createElementNS(SVG_NS, 'svg')
+  body.setAttribute('class', 'vm-body')
+  body.setAttribute('width', String(w))
+  body.setAttribute('height', String(h))
+  body.setAttribute('viewBox', '0 0 36 44')
+  body.innerHTML = `
+    <defs><clipPath id="${clipId}"><circle cx="18" cy="15" r="7.6"/></clipPath></defs>
+    <path d="M18 43S2 27.4 2 16a16 16 0 0 1 32 0c0 11.4-16 27-16 27z" fill="${color}" stroke="#fff" stroke-opacity="0.92" stroke-width="2"/>
+    <circle cx="18" cy="15" r="7.6" fill="#fff"/>
+    ${seamsMarkup(color, clipId)}`
+  el.appendChild(body)
+
+  el.addEventListener('click', e => {
+    e.stopPropagation()
+    onActivate()
+  })
+  el.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault()
+      onActivate()
+    }
+  })
+  return el
 }
 
-export function createPinElement({ color, isLive, isMobile }: PinOptions): HTMLElement {
-  const size = isMobile ? 44 : 36
-  // Maintain the viewBox aspect ratio (36:44 = 9:11) so the teardrop isn't distorted
-  const pinW = size
-  const pinH = Math.round(size * (44 / 36))
+export interface ClusterCounts {
+  beach: number
+  grass: number
+  indoor: number
+}
 
-  // Wrapper sized exactly to the pin — ring is absolutely positioned but uses pointer-events:none
-  // and does NOT overflow the wrapper's layout box, so MapLibre anchor calc stays accurate.
-  const wrapper = document.createElement('div')
-  wrapper.style.cssText = [
-    `width:${pinW}px`,
-    `height:${pinH}px`,
-    'cursor:pointer',
-    'will-change:transform',   // stable compositing layer — prevents zoom-repaint artifacts
-    'display:flex',
-    'align-items:center',
-    'justify-content:center',
-  ].join(';')
+// A cluster is a charcoal disc with the venue count, ringed by a conic gradient
+// split by venue type, so you can tell a beach cluster from an indoor one.
+// MapLibre positions the outer element with `transform`, so the entry and hover
+// animations go on the inner `.vm-cluster` disc, never on the element itself.
+export function createClusterElement(count: number, mix: ClusterCounts, onActivate: () => void): HTMLElement {
+  const size = count >= 20 ? 58 : count >= 8 ? 50 : 44
+  const total = Math.max(1, mix.beach + mix.grass + mix.indoor)
+  const a = (mix.beach / total) * 360
+  const b = a + (mix.grass / total) * 360
 
-  // Live pulse ring — always created so it can be toggled in place via
-  // the .live-pulse class; hidden with display:none when not live.
-  {
-    const ring = document.createElement('div')
-    ring.className = 'live-pulse'
-    // Ring is centered on the pin head (top ~36% of pinH), not the tip
-    const headCY = Math.round(pinH * 0.34)
-    const ringSize = Math.round(pinW * 1.5)
-    const ringOffset = Math.round((ringSize - pinW) / 2)
-    ring.style.cssText = [
-      'position:absolute',
-      `width:${ringSize}px`,
-      `height:${ringSize}px`,
-      'border-radius:50%',
-      `border:2px solid ${color}`,
-      'animation:ping 1.5s cubic-bezier(0,0,0.2,1) infinite',
-      'pointer-events:none',
-      `top:${headCY - ringSize / 2}px`,
-      `left:${-ringOffset}px`,
-      `display:${isLive ? 'block' : 'none'}`,
-    ].join(';')
-    wrapper.appendChild(ring)
-  }
-
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
-  svg.setAttribute('width', String(pinW))
-  svg.setAttribute('height', String(pinH))
-  svg.setAttribute('viewBox', '0 0 36 44')
-  svg.setAttribute('preserveAspectRatio', 'xMidYMid meet')
-  // Use filter on a wrapper element trick: filter on SVG creates compositing layer,
-  // will-change on parent ensures it's stable before MapLibre starts moving it.
-  svg.style.cssText = 'filter:drop-shadow(0 2px 4px rgba(0,0,0,0.45));transition:transform 0.18s cubic-bezier(0.34,1.56,0.64,1);transform:scale(1);'
-
-  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path')
-  path.setAttribute('d', 'M18 0C9.163 0 2 7.163 2 16c0 10.5 16 28 16 28s16-17.5 16-28C34 7.163 26.837 0 18 0z')
-  path.setAttribute('fill', color)
-  path.setAttribute('stroke', 'rgba(255,255,255,0.9)')
-  path.setAttribute('stroke-width', '2')
-
-  const ball = document.createElementNS('http://www.w3.org/2000/svg', 'circle')
-  ball.setAttribute('cx', '18')
-  ball.setAttribute('cy', '15')
-  ball.setAttribute('r', '7')
-  ball.setAttribute('fill', 'rgba(255,255,255,0.25)')
-  ball.setAttribute('stroke', 'rgba(255,255,255,0.8)')
-  ball.setAttribute('stroke-width', '1.5')
-
-  svg.appendChild(path)
-  svg.appendChild(ball)
-  wrapper.appendChild(svg)
-
-  wrapper.addEventListener('mouseenter', () => { svg.style.transform = 'scale(1.2) translateY(-2px)' })
-  wrapper.addEventListener('mouseleave', () => { svg.style.transform = 'scale(1)' })
-
-  return wrapper
+  const el = document.createElement('div')
+  el.className = 'vm-cluster-marker'
+  el.setAttribute('role', 'button')
+  el.setAttribute('tabindex', '0')
+  el.setAttribute('aria-label', `${count} venues here. Zoom in`)
+  el.style.cssText = `width:${size}px;height:${size}px;`
+  el.innerHTML = `<div class="vm-cluster" style="width:100%;height:100%;background:conic-gradient(${TYPE_COLORS.beach} 0deg ${a}deg, ${TYPE_COLORS.grass} ${a}deg ${b}deg, ${TYPE_COLORS.indoor} ${b}deg 360deg)"><span style="width:${size - 10}px;height:${size - 10}px;font-size:${size >= 50 ? 20 : 17}px">${count}</span></div>`
+  el.addEventListener('click', e => {
+    e.stopPropagation()
+    onActivate()
+  })
+  el.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault()
+      onActivate()
+    }
+  })
+  return el
 }

@@ -67,6 +67,18 @@ CREATE TABLE IF NOT EXISTS rsvps (
   UNIQUE (session_id, token)
 );
 
+CREATE TABLE IF NOT EXISTS vm_events (
+  id bigserial PRIMARY KEY,
+  ts timestamptz NOT NULL DEFAULT now(),
+  sid text NOT NULL CHECK (length(sid) BETWEEN 1 AND 64),
+  event text NOT NULL CHECK (event IN ('pageview', 'game_view', 'contact_click', 'directions_click')),
+  path text NOT NULL CHECK (length(path) BETWEEN 1 AND 120),
+  venue_id uuid,
+  session_id uuid,
+  channel text CHECK (length(channel) <= 40),
+  device text CHECK (device IN ('mobile', 'desktop'))
+);
+
 CREATE INDEX IF NOT EXISTS venues_approved_name_idx ON venues (approved, name);
 CREATE INDEX IF NOT EXISTS game_sessions_venue_id_idx ON game_sessions (venue_id);
 CREATE INDEX IF NOT EXISTS game_sessions_start_time_idx ON game_sessions (start_time);
@@ -74,5 +86,7 @@ CREATE INDEX IF NOT EXISTS game_sessions_season_end_idx ON game_sessions (season
 CREATE INDEX IF NOT EXISTS submissions_created_at_idx ON submissions (created_at DESC);
 CREATE INDEX IF NOT EXISTS rsvps_session_id_idx ON rsvps (session_id);
 CREATE INDEX IF NOT EXISTS rsvps_session_created_at_idx ON rsvps (session_id, created_at);
+CREATE INDEX IF NOT EXISTS vm_events_ts_idx ON vm_events (ts);
+CREATE INDEX IF NOT EXISTS vm_events_session_idx ON vm_events (session_id, ts);
 
 COMMIT;

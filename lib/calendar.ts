@@ -1,4 +1,5 @@
 import { GameSession, Venue } from '@/types'
+import { SITE_URL } from '@/lib/site'
 
 const BY_DAY = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA']
 
@@ -22,7 +23,7 @@ export function buildCalendarUrls(session: GameSession, venue: Venue) {
   const details  = [
     session.notes,
     session.contact_link ? `Register: ${session.contact_link}` : null,
-    'Powered by VolleyMaps — volleymaps.vercel.app',
+    `Powered by VolleyMaps — ${SITE_URL.replace(/^https?:\/\//, '')}`,
   ].filter(Boolean).join('\n')
 
   const params = new URLSearchParams({
@@ -43,6 +44,7 @@ export function buildCalendarUrls(session: GameSession, venue: Venue) {
     'PRODID:-//VolleyMaps//EN',
     'CALSCALE:GREGORIAN',
     'BEGIN:VEVENT',
+    // Keep the UID host fixed even if SITE_URL changes: a new UID duplicates the event in calendars that already imported it.
     `UID:${session.id}@volleymaps.vercel.app`,
     `DTSTART;TZID=America/Toronto:${startDt}`,
     `DTEND;TZID=America/Toronto:${endDt}`,

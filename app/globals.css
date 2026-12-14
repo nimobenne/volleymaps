@@ -77,7 +77,7 @@
 
   /* Venue type accents — Mikasa volleyball palette */
   --beach:  oklch(0.82 0.170 75);   /* Mikasa gold/amber */
-  --indoor: oklch(0.52 0.230 263);  /* Mikasa cobalt blue */
+  --indoor: oklch(0.58 0.200 263);  /* Mikasa cobalt blue (brand #3B6CF6) */
   --indoor-soft: oklch(0.70 0.140 218); /* readable indoor accent on dark (matches getVenueColor) */
   --grass:  oklch(0.55 0.180 145);
 
@@ -111,5 +111,163 @@
     outline: 2px solid oklch(0.82 0.170 75);
     outline-offset: 2px;
     border-radius: 3px;
+  }
+  ::selection {
+    background: oklch(0.82 0.170 75 / 35%);
+  }
+  /* The search field draws its own clear button. */
+  input[type='search']::-webkit-search-cancel-button,
+  input[type='search']::-webkit-search-decoration {
+    -webkit-appearance: none;
+    appearance: none;
+  }
+}
+
+/* ─── Brand effects ─────────────────────────────────────────────────────────── */
+
+/* Frosted control surface used by everything floating over the map. */
+@utility glass {
+  background: oklch(0.17 0.008 65 / 78%);
+  backdrop-filter: blur(14px) saturate(1.4);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  border: 1px solid oklch(1 0 0 / 8%);
+  box-shadow:
+    0 1px 0 0 oklch(1 0 0 / 6%) inset,
+    0 10px 30px -10px oklch(0 0 0 / 60%);
+}
+
+/* Film grain: a 2% noise layer that keeps the flat charcoal from looking digital. */
+@utility grain {
+  position: relative;
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.05;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+}
+
+/* Floodlight: the warm cone of light behind hero sections. */
+@utility floodlight {
+  background-image:
+    radial-gradient(ellipse 80% 60% at 50% -10%, oklch(0.82 0.17 75 / 16%), transparent 70%),
+    radial-gradient(ellipse 50% 40% at 85% 0%, oklch(0.70 0.14 218 / 8%), transparent 70%);
+}
+
+/* Court lines: faint volleyball-court geometry for hero backgrounds. */
+@utility court-lines {
+  background-image:
+    linear-gradient(oklch(1 0 0 / 4%) 1px, transparent 1px),
+    linear-gradient(90deg, oklch(1 0 0 / 4%) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse 70% 70% at 50% 30%, #000 30%, transparent 75%);
+}
+
+/* Animated amber sheen for featured items. */
+@keyframes sheen {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+@utility sheen {
+  background-image: linear-gradient(110deg, transparent 35%, oklch(1 0 0 / 22%) 50%, transparent 65%);
+  background-size: 250% 100%;
+  animation: sheen 3.2s linear infinite;
+}
+
+/* ─── Map markers (DOM elements owned by MapLibre, styled here) ────────────── */
+
+@keyframes vm-pin-in {
+  0% { transform: translateY(-14px) scale(0.6); opacity: 0; }
+  60% { transform: translateY(2px) scale(1.06); opacity: 1; }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+.vm-marker {
+  cursor: pointer;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.vm-marker .vm-body {
+  transform-origin: 50% 100%;
+  transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1), filter 220ms ease;
+  animation: vm-pin-in 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  filter: drop-shadow(0 3px 5px rgb(0 0 0 / 0.45));
+}
+.vm-marker:hover .vm-body,
+.vm-marker:focus-visible .vm-body {
+  transform: translateY(-3px) scale(1.14);
+}
+.vm-marker:focus-visible .vm-body {
+  filter: drop-shadow(0 0 0 #fff) drop-shadow(0 0 6px oklch(0.82 0.17 75));
+}
+.vm-marker.is-selected { z-index: 3; }
+.vm-marker.is-selected .vm-body {
+  transform: translateY(-4px) scale(1.3);
+  filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.55)) drop-shadow(0 0 10px oklch(0.82 0.17 75 / 70%));
+}
+.vm-marker .vm-pulse {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+  animation: ping 1.5s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+.vm-marker:not(.is-live) .vm-pulse { display: none; }
+
+.vm-cluster-marker {
+  cursor: pointer;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.vm-cluster {
+  display: grid;
+  place-items: center;
+  border-radius: 9999px;
+  transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: vm-pin-in 380ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  box-shadow: 0 6px 18px -4px rgb(0 0 0 / 0.6);
+}
+.vm-cluster-marker:hover .vm-cluster,
+.vm-cluster-marker:focus-visible .vm-cluster { transform: scale(1.1); }
+.vm-cluster-marker:focus-visible .vm-cluster { box-shadow: 0 0 0 3px oklch(0.82 0.17 75); }
+.vm-cluster > span {
+  display: grid;
+  place-items: center;
+  border-radius: 9999px;
+  background: #1c1917;
+  color: #f3eee6;
+  font-family: "Barlow Condensed", ui-sans-serif, sans-serif;
+  font-weight: 800;
+  font-style: italic;
+  letter-spacing: 0.02em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vm-marker .vm-body,
+  .vm-cluster { animation: none; }
+  .vm-marker .vm-pulse,
+  .sheen { animation: none; }
+}
+
+/* MapLibre controls in brand colours. */
+.maplibregl-ctrl-group {
+  background: oklch(0.17 0.008 65 / 85%) !important;
+  backdrop-filter: blur(12px);
+  border: 1px solid oklch(1 0 0 / 8%);
+  border-radius: 12px !important;
+  box-shadow: 0 8px 24px -8px rgb(0 0 0 / 0.6) !important;
+  overflow: hidden;
+}
+.maplibregl-ctrl-group button { width: 36px !important; height: 36px !important; }
+.maplibregl-ctrl-group button + button { border-top: 1px solid oklch(1 0 0 / 8%) !important; }
+.maplibregl-ctrl-group button .maplibregl-ctrl-icon { filter: invert(0.92) sepia(0.2); }
+.maplibregl-ctrl-group button:hover { background: oklch(1 0 0 / 6%) !important; }
+/* On phones the zoom buttons are gone (pinch instead) and "locate me" sits
+   bottom-right, clear of the filter bar and above the games sheet. */
+@media (max-width: 767px) {
+  .maplibregl-ctrl-bottom-right {
+    bottom: calc(150px + env(safe-area-inset-bottom, 0px)) !important;
   }
 }

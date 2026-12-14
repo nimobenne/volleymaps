@@ -3,7 +3,8 @@ import Link from 'next/link'
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
-  title: 'Privacy Policy — VolleyMaps',
+  title: 'Privacy Policy',
+  alternates: { canonical: '/privacy' },
 }
 
 export default function PrivacyPage() {
@@ -35,7 +36,7 @@ export default function PrivacyPage() {
             <li>Your email address</li>
             <li>Venue details you provide (location name, address, schedule)</li>
           </ul>
-          <p>We do not collect any personal information from people who simply browse the map. We use no tracking pixels and no advertising cookies. We use Vercel Web Analytics to see aggregate traffic numbers (like page views and referring sites) — it does not use cookies and does not identify individual visitors.</p>
+          <p>We do not collect personal information from people who simply browse the map. We use no tracking pixels or advertising cookies. We use first-party, cookieless counts of page and game views, contact clicks, and directions clicks. These counts do not include IP addresses, and the random per-tab identifier is not tied to a person. We also use Vercel Web Analytics for aggregate traffic numbers; it does not use cookies or identify individual visitors.</p>
           <p>If you tap &quot;Going&quot; on a session, your browser generates a random anonymous token (not linked to your name, email, or any other identifying information) to power the going-count. This token and its associated record are automatically deleted after 24 hours.</p>
         </section>
 

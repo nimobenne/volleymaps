@@ -1,15 +1,18 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import { Barlow_Condensed, DM_Sans } from 'next/font/google'
-import { Analytics } from '@vercel/analytics/next'
 import './globals.css'
 import Link from 'next/link'
-import Logo from '@/components/Logo'
 import MobileNav from '@/components/MobileNav'
+import Track from './Track'
+import SiteHeader from '@/components/SiteHeader'
+import MotionProvider from '@/components/MotionProvider'
+import { SITE_URL } from '@/lib/site'
 
 const barlowCondensed = Barlow_Condensed({
   variable: '--font-barlow-condensed',
   subsets: ['latin'],
   weight: ['600', '700', '800'],
+  style: ['normal', 'italic'],
 })
 
 const dmSans = DM_Sans({
@@ -17,16 +20,27 @@ const dmSans = DM_Sans({
   subsets: ['latin'],
 })
 
+const DESCRIPTION = 'Free map of pickup volleyball games in Toronto. Beach, grass, and indoor drop-ins, updated daily. Find a game tonight.'
+
 export const metadata: Metadata = {
-  title: 'VolleyMaps — Find Pickup Volleyball Near You',
-  description: 'Free map of pickup volleyball games in Toronto. Beach, grass, and indoor sessions. Find a game today.',
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: 'VolleyMaps: Find Pickup Volleyball in Toronto',
+    template: '%s · VolleyMaps',
+  },
+  description: DESCRIPTION,
+  applicationName: 'VolleyMaps',
+  keywords: ['volleyball', 'pickup volleyball', 'drop-in volleyball', 'Toronto', 'beach volleyball', 'indoor volleyball'],
+  alternates: { canonical: '/' },
   openGraph: {
     siteName: 'VolleyMaps',
-    title: 'VolleyMaps — Find Pickup Volleyball Near You',
-    description: 'Free map of pickup volleyball games in Toronto. Beach, grass, and indoor sessions.',
-    url: 'https://volleymaps.vercel.app',
+    title: 'VolleyMaps: Find Pickup Volleyball in Toronto',
+    description: DESCRIPTION,
+    url: SITE_URL,
     type: 'website',
+    locale: 'en_CA',
   },
+  twitter: { card: 'summary_large_image' },
   appleWebApp: {
     capable: true,
     statusBarStyle: 'black-translucent',
@@ -34,49 +48,76 @@ export const metadata: Metadata = {
   },
 }
 
+export const viewport: Viewport = {
+  themeColor: '#1C1917',
+  colorScheme: 'dark',
+}
+
+const siteJsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebSite',
+      '@id': `${SITE_URL}/#website`,
+      url: SITE_URL,
+      name: 'VolleyMaps',
+      description: DESCRIPTION,
+      inLanguage: 'en-CA',
+    },
+    {
+      '@type': 'Organization',
+      '@id': `${SITE_URL}/#org`,
+      name: 'VolleyMaps',
+      url: SITE_URL,
+      logo: `${SITE_URL}/brand/volleymaps-app-icon-1024.png`,
+      sameAs: ['https://github.com/nimobenne/volleymaps'],
+    },
+  ],
+}
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html
-      lang="en"
-      className={`${barlowCondensed.variable} ${dmSans.variable}`}
-    >
-      <body className="min-h-dvh flex flex-col antialiased bg-background text-foreground">
-        <header className="shrink-0 flex items-center justify-between px-4 md:px-6 h-13 border-b border-border bg-card z-30">
-          <Link href="/" className="flex items-center gap-2 group">
-            <Logo className="h-6 w-6 text-primary transition-transform group-hover:rotate-12" />
-            <span className="font-display font-bold text-xl tracking-wide uppercase text-foreground">
-              Volley<span className="text-primary">Maps</span>
-            </span>
-          </Link>
+    <html lang="en-CA" className={`${barlowCondensed.variable} ${dmSans.variable}`}>
+      <body className="flex min-h-dvh flex-col bg-background text-foreground antialiased">
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(siteJsonLd) }} />
+        <a
+          href="#main"
+          className="sr-only z-50 rounded-full bg-primary px-4 py-2 font-semibold text-primary-foreground focus:not-sr-only focus:fixed focus:left-3 focus:top-3"
+        >
+          Skip to content
+        </a>
+        <MotionProvider>
+          <SiteHeader />
 
-          <Link
-            href="/add-your-game"
-            className="text-sm font-semibold bg-primary text-primary-foreground px-4 py-1.5 rounded-full hover:opacity-90 active:scale-95 transition-all"
-          >
-            Add your game
-          </Link>
-        </header>
+          <main id="main" className="flex-1">
+            {children}
+          </main>
 
-        <main className="flex-1">
-          {children}
-        </main>
+          {/* Mobile bottom nav — footer links are hidden on mobile */}
+          <MobileNav />
 
-        {/* Mobile bottom nav — footer links are hidden on mobile */}
-        <MobileNav />
+          <footer className="hidden h-10 shrink-0 items-center justify-center gap-4 border-t border-border bg-card px-4 text-xs text-muted-foreground md:flex">
+            <span>Toronto volleyball, all in one place.</span>
+            {[
+              ['/venues', 'All venues'],
+              ['/brand', 'Brand'],
+              ['/privacy', 'Privacy'],
+              ['/terms', 'Terms'],
+              ['/contact', 'Contact'],
+            ].map(([href, label]) => (
+              <span key={href} className="flex items-center gap-4">
+                <span className="text-border">·</span>
+                <Link href={href} className="transition-colors hover:text-foreground">{label}</Link>
+              </span>
+            ))}
+            <span className="text-border">·</span>
+            <a href="https://github.com/nimobenne/volleymaps" target="_blank" rel="noopener noreferrer" className="transition-colors hover:text-foreground">
+              Source on GitHub
+            </a>
+          </footer>
+        </MotionProvider>
 
-        <footer className="shrink-0 hidden md:flex items-center justify-center gap-4 px-4 h-10 border-t border-border bg-card text-xs text-muted-foreground">
-          <span>Toronto volleyball, all in one place.</span>
-          <span className="text-border">·</span>
-          <Link href="/privacy" className="hover:text-foreground transition-colors">Privacy Policy</Link>
-          <span className="text-border">·</span>
-          <Link href="/terms" className="hover:text-foreground transition-colors">Terms of Use</Link>
-          <span className="text-border">·</span>
-          <Link href="/contact" className="hover:text-foreground transition-colors">Contact</Link>
-          <span className="text-border">·</span>
-          <a href="https://github.com/nimobenne/volleymaps" target="_blank" rel="noopener noreferrer" className="hover:text-foreground transition-colors">Source on GitHub</a>
-        </footer>
-
-        <Analytics />
+        <Track />
       </body>
     </html>
   )

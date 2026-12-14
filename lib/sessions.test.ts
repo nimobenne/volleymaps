@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { describe, it, expect, afterEach, vi } from 'vitest'
 import {
   isToday,
   getTodaysSessions,
@@ -6,6 +6,9 @@ import {
   isLiveNow,
   isStartingSoon,
   formatTime,
+  hasEnded,
+  minutesUntilStart,
+  formatStartsIn,
 } from './sessions'
 import type { GameSession } from '@/types'
 
@@ -118,5 +121,33 @@ describe('formatTime', () => {
     expect(formatTime('12:00')).toBe('12:00 PM')
     expect(formatTime('18:30')).toBe('6:30 PM')
     expect(formatTime('23:59')).toBe('11:59 PM')
+  })
+})
+
+describe('hasEnded', () => {
+  it('is true only for today sessions whose end time has passed', () => {
+    // 2026-07-20 18:30 UTC = 14:30 EDT, a Monday
+    setTorontoNow('2026-07-20T18:30:00Z')
+    expect(hasEnded(makeSession({ specific_date: '2026-07-20', start_time: '12:00', end_time: '13:30' }))).toBe(true)
+    expect(hasEnded(makeSession({ specific_date: '2026-07-20', start_time: '14:00', end_time: '16:00' }))).toBe(false)
+    expect(hasEnded(makeSession({ specific_date: '2026-07-21', start_time: '12:00', end_time: '13:30' }))).toBe(false)
+  })
+
+  it('sorts ended sessions after ones still to come', () => {
+    setTorontoNow('2026-07-20T18:30:00Z')
+    const early = makeSession({ id: 'early', recurring: true, day_of_week: 1, start_time: '12:00', end_time: '13:30' })
+    const late = makeSession({ id: 'late', recurring: true, day_of_week: 1, start_time: '19:00', end_time: '21:00' })
+    expect(getAllSessionsSorted([early, late]).today.map(s => s.id)).toEqual(['late', 'early'])
+  })
+})
+
+describe('minutesUntilStart / formatStartsIn', () => {
+  it('counts down to a later-today start and formats it', () => {
+    setTorontoNow('2026-07-20T18:30:00Z') // 14:30 EDT
+    expect(minutesUntilStart(makeSession({ specific_date: '2026-07-20', start_time: '15:10' }))).toBe(40)
+    expect(minutesUntilStart(makeSession({ specific_date: '2026-07-20', start_time: '14:00' }))).toBeNull()
+    expect(formatStartsIn(40)).toBe('in 40 min')
+    expect(formatStartsIn(135)).toBe('in 2h 15m')
+    expect(formatStartsIn(120)).toBe('in 2h')
   })
 })

@@ -1,14 +1,18 @@
 'use client'
 
-import { useState, useSyncExternalStore } from 'react'
-import { Venue, GameSession } from '@/types'
-import { getAllSessionsSorted, isLiveNow, isStartingSoon } from '@/lib/sessions'
+import { useState } from 'react'
+import { motion } from 'motion/react'
+import type { Venue, GameSession } from '@/types'
+import { getAllSessionsSorted, isLiveNow, isStartingSoon, hasEnded, minutesUntilStart, formatStartsIn, formatTime } from '@/lib/sessions'
 import { filterSessions, type SessionFilters } from '@/lib/filters'
+import { getVenueColor } from '@/lib/utils'
+import { useMounted } from '@/lib/hooks'
 import SessionRow from './SessionRow'
+import CostChip from './CostChip'
 import { Skeleton } from '@/components/ui/skeleton'
-import { MapPin, Volleyball } from 'lucide-react'
+import { LocateFixed, Volleyball, Zap } from 'lucide-react'
 
-const DAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const DAY_SHORT = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 
 interface LiveFeedProps {
   venues: Venue[]
@@ -16,6 +20,9 @@ interface LiveFeedProps {
   filters: SessionFilters
   userCoords?: { lat: number; lng: number } | null
   onClearFilters?: () => void
+  onSelectVenue?: (venueId: string) => void
+  /** Changes once a minute so live/soon/ended labels stay current. */
+  tick?: number
 }
 
 function distanceKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
@@ -26,46 +33,52 @@ function distanceKm(lat1: number, lng1: number, lat2: number, lng2: number): num
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
 }
 
-// "Today" depends on client time — render skeletons until hydrated to avoid mismatch
-const emptySubscribe = () => () => {}
-function useMounted() {
-  return useSyncExternalStore(emptySubscribe, () => true, () => false)
-}
+// Only the first screenful staggers in; past that it would just feel slow.
+const rowMotion = (i: number) => ({
+  initial: { opacity: 0, y: 10 },
+  animate: { opacity: 1, y: 0 },
+  transition: { duration: 0.35, ease: [0.22, 1, 0.36, 1] as const, delay: Math.min(i, 12) * 0.035 },
+})
 
-export default function LiveFeed({ venues, sessions, filters, userCoords, onClearFilters }: LiveFeedProps) {
+export default function LiveFeed({ venues, sessions, filters, userCoords, onClearFilters, onSelectVenue }: LiveFeedProps) {
+  // "Today" depends on client time: skeletons until hydrated so SSR and client agree.
   const mounted = useMounted()
   const [sortByDistance, setSortByDistance] = useState(false)
 
-  const venueMap = Object.fromEntries(venues.map(v => [v.id, v]))
+  if (!mounted) {
+    return (
+      <div className="flex flex-col gap-3 px-4 pt-5" role="status" aria-label="Loading games">
+        {[1, 2, 3, 4].map(i => <Skeleton key={i} className="h-14 w-full rounded-lg" />)}
+      </div>
+    )
+  }
 
+  const venueMap = Object.fromEntries(venues.map(v => [v.id, v]))
   const filtered = filterSessions(sessions, venueMap, filters)
+  const nearest = sortByDistance && !!userCoords
 
   const venueDist = (s: GameSession) => {
     const v = venueMap[s.venue_id]
     if (!v || !userCoords) return Infinity
     return distanceKm(userCoords.lat, userCoords.lng, v.lat, v.lng)
   }
+  const byDistance = (list: GameSession[]) => (nearest ? [...list].sort((a, b) => venueDist(a) - venueDist(b)) : list)
 
   const { today, upcoming } = getAllSessionsSorted(filtered)
-
-  const todaySorted = sortByDistance && userCoords
-    ? [...today].sort((a, b) => venueDist(a) - venueDist(b))
-    : today
-
-  const upcomingSorted = sortByDistance && userCoords
-    ? [...upcoming].sort((a, b) => venueDist(a) - venueDist(b))
-    : upcoming
+  const todaySorted = byDistance(today)
+  const upcomingSorted = byDistance(upcoming)
 
   const liveCount = today.filter(isLiveNow).length
   const soonCount = today.filter(s => !isLiveNow(s) && isStartingSoon(s)).length
+  const upNext = today.find(s => !hasEnded(s) && !isLiveNow(s))
+  const upNextIn = upNext ? minutesUntilStart(upNext) : null
 
   const dateLabel = new Date().toLocaleDateString('en-CA', {
     weekday: 'long', month: 'long', day: 'numeric', timeZone: 'America/Toronto',
   })
 
-  // Group upcoming by day (or skip grouping in distance mode)
   const upcomingByDay: { label: string; sessions: GameSession[] }[] = []
-  if (!sortByDistance) {
+  if (!nearest) {
     for (const s of upcomingSorted) {
       const label = s.day_of_week != null ? DAY_SHORT[s.day_of_week] : 'Flexible'
       const existing = upcomingByDay.find(g => g.label === label)
@@ -74,30 +87,42 @@ export default function LiveFeed({ venues, sessions, filters, userCoords, onClea
     }
   }
 
-  if (!mounted) {
+  let row = 0
+  const renderRow = (session: GameSession, dimmed = false) => {
+    const venue = venueMap[session.venue_id]
+    if (!venue) return null
     return (
-      <div className="flex flex-col gap-3 px-4 pt-5" role="status" aria-label="Loading games">
-        {[1, 2, 3].map(i => <Skeleton key={i} className="h-16 w-full rounded" />)}
-      </div>
+      <motion.div key={session.id} {...rowMotion(row++)}>
+        <SessionRow
+          session={session}
+          venue={venue}
+          showVenueName
+          dimmed={dimmed}
+          onShowOnMap={onSelectVenue ? () => onSelectVenue(venue.id) : undefined}
+        />
+      </motion.div>
     )
   }
 
   return (
-    <div className="flex flex-col h-full">
-      <div className="px-4 pt-5 pb-3 border-b border-border">
-        <div aria-hidden className="h-1 w-8 rounded-full bg-primary mb-2" />
-        <div className="flex items-center justify-between gap-2 flex-wrap">
-          <h2 className="font-display font-bold text-lg uppercase tracking-wide">Today</h2>
-          <div className="flex items-center gap-2">
+    <div className="flex h-full flex-col">
+      <div className="relative overflow-hidden border-b border-border px-4 pb-3 pt-5">
+        <div aria-hidden className="pointer-events-none absolute inset-0 floodlight opacity-70" />
+        <div className="relative flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-display text-2xl font-extrabold uppercase italic leading-none tracking-wide">Today</h2>
+          <div className="flex items-center gap-1.5">
             {liveCount > 0 && (
-              <span className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide rounded-full px-2.5 py-1 border text-live border-live/40 bg-live/12">
-                <span className="w-1.5 h-1.5 rounded-full animate-pulse bg-live" />
+              <span className="flex items-center gap-1.5 rounded-full border border-live/40 bg-live/12 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-live">
+                <span className="relative flex h-1.5 w-1.5">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-live opacity-70" />
+                  <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-live" />
+                </span>
                 {liveCount} live
               </span>
             )}
             {soonCount > 0 && (
-              <span className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide rounded-full px-2.5 py-1 border text-soon border-soon/50 bg-soon/15">
-                <span className="w-1.5 h-1.5 rounded-full bg-soon" />
+              <span className="flex items-center gap-1.5 rounded-full border border-soon/50 bg-soon/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-soon">
+                <span className="h-1.5 w-1.5 rounded-full bg-soon" />
                 {soonCount} soon
               </span>
             )}
@@ -105,32 +130,28 @@ export default function LiveFeed({ venues, sessions, filters, userCoords, onClea
               <button
                 onClick={() => setSortByDistance(d => !d)}
                 aria-pressed={sortByDistance}
-                className={`flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide rounded-full px-2.5 py-1 min-h-[28px] border transition-all ${
-                  sortByDistance
-                    ? 'bg-primary/15 text-primary border-primary/40'
-                    : 'border-border text-muted-foreground hover:text-foreground'
+                className={`flex min-h-[30px] items-center gap-1 rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide transition-all ${
+                  sortByDistance ? 'border-primary/40 bg-primary/15 text-primary' : 'border-border text-muted-foreground hover:text-foreground'
                 }`}
               >
-                <MapPin className="h-2.5 w-2.5" /> Near me
+                <LocateFixed className="h-3 w-3" /> Near me
               </button>
             )}
           </div>
         </div>
-        <p className="text-xs text-muted-foreground mt-0.5">{dateLabel}</p>
+        <p className="relative mt-1 text-xs text-muted-foreground">{dateLabel}</p>
       </div>
 
       <div className="flex-1 overflow-y-auto overscroll-contain">
         {filtered.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-full text-center px-6 py-16">
-            <Volleyball className="h-12 w-12 mb-4 text-muted-foreground/60" strokeWidth={1.5} aria-hidden />
+          <div className="flex h-full flex-col items-center justify-center px-6 py-16 text-center">
+            <Volleyball className="mb-4 h-12 w-12 text-muted-foreground/60" strokeWidth={1.5} aria-hidden />
             <p className="text-sm font-semibold">No sessions found</p>
-            <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-              No games match your current filters.
-            </p>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">No games match your current filters.</p>
             {onClearFilters && (
               <button
                 onClick={onClearFilters}
-                className="mt-4 px-4 py-2 rounded-full text-xs font-semibold bg-primary text-primary-foreground hover:opacity-90 transition-opacity"
+                className="mt-4 rounded-full bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition hover:brightness-110"
               >
                 Clear all filters
               </button>
@@ -138,50 +159,61 @@ export default function LiveFeed({ venues, sessions, filters, userCoords, onClea
           </div>
         ) : (
           <div className="px-4">
-            {todaySorted.length > 0
-              ? todaySorted.map(session => {
-                  const venue = venueMap[session.venue_id]
-                  if (!venue) return null
-                  return <SessionRow key={session.id} session={session} venue={venue} showVenueName />
-                })
-              : <p className="text-xs text-muted-foreground py-4">No games today. Check back or browse the week below.</p>
-            }
+            {/* Up next: the one game you can still make soonest */}
+            {upNext && venueMap[upNext.venue_id] && !nearest && (
+              <motion.button
+                type="button"
+                {...rowMotion(row++)}
+                whileHover={{ y: -2 }}
+                whileTap={{ scale: 0.98 }}
+                onClick={() => onSelectVenue?.(upNext.venue_id)}
+                className="group relative mt-3 w-full overflow-hidden rounded-xl border border-primary/25 bg-gradient-to-br from-primary/15 via-primary/5 to-transparent p-3 text-left"
+              >
+                <span aria-hidden className="absolute inset-0 sheen opacity-40" />
+                <span className="relative flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-primary">
+                    <Zap className="h-3 w-3" /> Up next{upNextIn != null && ` · ${formatStartsIn(upNextIn)}`}
+                  </span>
+                  <CostChip costType={upNext.cost_type} costCents={upNext.cost_cents} costLabel={upNext.cost_label} />
+                </span>
+                <span className="relative mt-1.5 block font-display text-xl font-extrabold uppercase italic leading-tight tracking-wide">
+                  {formatTime(upNext.start_time)}
+                  <span className="text-muted-foreground"> – {formatTime(upNext.end_time)}</span>
+                </span>
+                <span className="relative mt-0.5 flex items-center gap-1.5 truncate text-xs text-muted-foreground">
+                  <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: getVenueColor(venueMap[upNext.venue_id].type) }} />
+                  <span className="truncate">{venueMap[upNext.venue_id].name}</span>
+                </span>
+              </motion.button>
+            )}
 
-            {sortByDistance && userCoords ? (
+            <div className="mt-1">
+              {todaySorted.length > 0
+                ? todaySorted.map(s => renderRow(s, hasEnded(s)))
+                : <p className="py-4 text-xs text-muted-foreground">No games today. Browse the week below.</p>}
+            </div>
+
+            {nearest ? (
               upcomingSorted.length > 0 && (
                 <div className="mt-2">
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60 pt-4 pb-1">
-                    This week · nearest first
-                  </p>
-                  {upcomingSorted.map(session => {
-                    const venue = venueMap[session.venue_id]
-                    if (!venue) return null
-                    return <SessionRow key={session.id} session={session} venue={venue} showVenueName dimmed />
-                  })}
+                  <p className="pb-1 pt-4 text-[10px] font-bold uppercase tracking-widest text-muted-foreground/70">This week · nearest first</p>
+                  {upcomingSorted.map(s => renderRow(s))}
                 </div>
               )
             ) : (
-              upcomingByDay.length > 0 && (
-                <div className="mt-2">
-                  {upcomingByDay.map(({ label, sessions: daySessions }) => (
-                    <div key={label}>
-                      <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60 pt-4 pb-1">
-                        {label}
-                      </p>
-                      {daySessions.map(session => {
-                        const venue = venueMap[session.venue_id]
-                        if (!venue) return null
-                        return <SessionRow key={session.id} session={session} venue={venue} showVenueName dimmed />
-                      })}
-                    </div>
-                  ))}
+              upcomingByDay.map(({ label, sessions: daySessions }) => (
+                <div key={label} className="mt-2">
+                  <p className="sticky top-0 z-[1] -mx-4 bg-card/95 px-4 pb-1 pt-4 font-display text-sm font-bold uppercase italic tracking-[0.12em] text-muted-foreground backdrop-blur">
+                    {label}
+                  </p>
+                  {daySessions.map(s => renderRow(s))}
                 </div>
-              )
+              ))
             )}
+            <div className="h-6" />
           </div>
         )}
       </div>
-
     </div>
   )
 }

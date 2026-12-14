@@ -13,6 +13,14 @@ const session = (over: Partial<GameSession> = {}): GameSession => ({
 afterEach(() => vi.useRealTimers())
 
 describe('isInSeason', () => {
+  it('drops a one-off once its date has passed, keeps it on the day', () => {
+    const oneOff = session({ recurring: false, day_of_week: undefined, specific_date: '2026-11-25' })
+    expect(isInSeason(oneOff, '2026-11-25')).toBe(true)
+    expect(isInSeason(oneOff, '2026-12-14')).toBe(false)
+    // A recurring session is unaffected by a stray specific_date.
+    expect(isInSeason(session({ specific_date: '2026-11-25' }), '2026-12-14')).toBe(true)
+  })
+
   it('keeps a session with no season_end (runs year-round)', () => {
     expect(isInSeason(session({ season_end: null }), '2026-12-25')).toBe(true)
     expect(isInSeason(session({ season_end: undefined }), '2026-12-25')).toBe(true)

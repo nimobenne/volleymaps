@@ -5,7 +5,8 @@ import NewsletterSignup from '@/components/NewsletterSignup'
 import { Separator } from '@/components/ui/separator'
 
 export const metadata: Metadata = {
-  title: 'Contact — VolleyMaps',
+  title: 'Contact',
+  alternates: { canonical: '/contact' },
 }
 
 export default function ContactPage() {

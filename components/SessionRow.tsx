@@ -1,15 +1,19 @@
 'use client'
 
-import { useState, useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import Link from 'next/link'
+import { AnimatePresence, motion } from 'motion/react'
 import { GameSession, Venue } from '@/types'
-import { formatTime, isLiveNow, isStartingSoon } from '@/lib/sessions'
+import { formatTime, isLiveNow, isStartingSoon, hasEnded, minutesUntilStart, formatStartsIn } from '@/lib/sessions'
 import { buildCalendarUrls } from '@/lib/calendar'
 import { getVenueLabel } from '@/lib/utils'
-import { ChevronDown, ExternalLink, CalendarPlus, Navigation, ArrowRight } from 'lucide-react'
+import { useMounted } from '@/lib/hooks'
+import { SITE_URL } from '@/lib/site'
+import { ChevronDown, ExternalLink, CalendarPlus, Navigation, ArrowRight, MapPinned } from 'lucide-react'
 import RsvpButton, { useRsvpState } from './RsvpButton'
 import CostChip from './CostChip'
 import ShareButton from './ShareButton'
+import { sendTrackingEvent } from '@/lib/tracking-client'
 
 // One row shape for every surface: the feed, the map popover and the venue
 // page. Collapsed it is two lines you can scan down a column of fifty; expanded
@@ -22,6 +26,8 @@ interface SessionRowProps {
   /** Off on the venue page, where the venue is already the page you're on. */
   showVenueName?: boolean
   dimmed?: boolean
+  /** When given (homepage), the expanded row offers "Show on map". */
+  onShowOnMap?: () => void
 }
 
 const SKILL_LABEL: Record<string, string> = {
@@ -36,7 +42,7 @@ function subscribeToHash(onChange: () => void) {
   return () => window.removeEventListener('hashchange', onChange)
 }
 
-export default function SessionRow({ session, venue, showVenueName = true, dimmed = false }: SessionRowProps) {
+export default function SessionRow({ session, venue, showVenueName = true, dimmed = false, onShowOnMap }: SessionRowProps) {
   // A shared link points at one session, so open it on arrival rather than
   // landing the visitor on a collapsed row they have to hunt for. Read via an
   // external store rather than an effect: the server snapshot is `false`, so
@@ -49,13 +55,22 @@ export default function SessionRow({ session, venue, showVenueName = true, dimme
   // null = follow the link target; true/false = the visitor has since decided.
   const [toggled, setToggled] = useState<boolean | null>(null)
   const open = toggled ?? isLinkTarget
-  const live = isLiveNow(session)
-  const soon = !live && isStartingSoon(session)
+  useEffect(() => {
+    if (open) sendTrackingEvent({ event: 'game_view', venue_id: venue.id, session_id: session.id })
+  }, [open, session.id, venue.id])
+  // Live / soon / ended depend on the clock. Venue pages and the homepage are
+  // cached HTML (ISR), so these only render after hydration; otherwise a page
+  // built at 6pm and opened at 9pm disagrees with the client (React #418).
+  const mounted = useMounted()
+  const live = mounted && isLiveNow(session)
+  const soon = mounted && !live && isStartingSoon(session)
+  const ended = mounted && hasEnded(session)
+  const startsIn = soon ? minutesUntilStart(session) : null
   const isOneTime = !session.recurring && !!session.specific_date
 
   const { googleUrl, icsUri } = buildCalendarUrls(session, venue)
   const { count: rsvpCount } = useRsvpState(session.id)
-  const shareUrl = `https://volleymaps.vercel.app/venues/${venue.slug}#session-${session.id}`
+  const shareUrl = `${SITE_URL}/venues/${venue.slug}#session-${session.id}`
   const shareText = rsvpCount && rsvpCount > 0
     ? `${rsvpCount} ${rsvpCount === 1 ? 'person is' : 'people are'} going to ${session.title} at ${venue.name} — join them:`
     : `Join ${session.title} at ${venue.name}:`
@@ -80,22 +95,25 @@ export default function SessionRow({ session, venue, showVenueName = true, dimme
   return (
     <div
       id={`session-${session.id}`}
-      className={`border-b border-border last:border-0 scroll-mt-16 transition-opacity ${dimmed ? 'opacity-40' : 'opacity-100'}`}
+      className={`border-b border-border last:border-0 scroll-mt-16 transition-opacity ${dimmed || ended ? 'opacity-55' : 'opacity-100'}`}
     >
       <button
         type="button"
         onClick={() => setToggled(!open)}
         aria-expanded={open}
-        aria-label={`${session.title} at ${venue.name}, ${formatTime(session.start_time)} to ${formatTime(session.end_time)}`}
-        className="w-full text-left py-2.5 flex items-start gap-2 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded"
+        aria-label={`${session.title} at ${venue.name}, ${formatTime(session.start_time)} to ${formatTime(session.end_time)}${live ? ', on now' : ended ? ', ended' : ''}`}
+        className="group/row -mx-2 flex w-[calc(100%+1rem)] items-start gap-2 rounded-lg px-2 py-2.5 text-left transition-colors hover:bg-white/[0.03] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
       >
         <span aria-hidden className="mt-[7px] shrink-0">
           {live ? (
-            <span className="block w-2 h-2 rounded-full bg-live animate-pulse" />
+            <span className="relative flex h-2 w-2">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-live opacity-70" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-live shadow-[0_0_8px_var(--live)]" />
+            </span>
           ) : soon ? (
-            <span className="block w-2 h-2 rounded-full bg-soon" />
+            <span className="block h-2 w-2 rounded-full bg-soon shadow-[0_0_8px_var(--soon)]" />
           ) : (
-            <span className="block w-2 h-2 rounded-full border border-border" />
+            <span className={`block h-2 w-2 rounded-full border ${ended ? 'border-border bg-border' : 'border-muted-foreground/50'}`} />
           )}
         </span>
 
@@ -107,10 +125,15 @@ export default function SessionRow({ session, venue, showVenueName = true, dimme
             </span>
             <span className="flex items-center gap-1.5 shrink-0">
               {live && (
-                <span className="text-[10px] font-bold uppercase tracking-wide text-live">Live</span>
+                <span className="text-[10px] font-bold uppercase tracking-wide text-live">On now</span>
               )}
               {soon && (
-                <span className="text-[10px] font-bold uppercase tracking-wide text-soon">Soon</span>
+                <span className="text-[10px] font-bold uppercase tracking-wide text-soon">
+                  {startsIn != null ? formatStartsIn(startsIn) : 'Soon'}
+                </span>
+              )}
+              {ended && (
+                <span className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Ended</span>
               )}
               <CostChip costType={session.cost_type} costCents={session.cost_cents} costLabel={session.cost_label} />
             </span>
@@ -122,8 +145,9 @@ export default function SessionRow({ session, venue, showVenueName = true, dimme
             </span>
             <span className="flex items-center gap-1 shrink-0">
               {session.featured && (
-                <span className="text-[9px] font-bold uppercase tracking-widest px-1.5 py-0.5 rounded-full bg-primary/15 text-primary">
-                  Featured
+                <span className="relative overflow-hidden rounded-full border border-primary/30 bg-primary/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-widest text-primary">
+                  <span aria-hidden className="sheen absolute inset-0" />
+                  <span className="relative">Featured</span>
                 </span>
               )}
               {isOneTime && (
@@ -140,7 +164,16 @@ export default function SessionRow({ session, venue, showVenueName = true, dimme
         </span>
       </button>
 
+      <AnimatePresence initial={false}>
       {open && (
+        <motion.div
+          key="details"
+          initial={{ height: 0, opacity: 0 }}
+          animate={{ height: 'auto', opacity: 1 }}
+          exit={{ height: 0, opacity: 0 }}
+          transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+          className="overflow-hidden"
+        >
         <div className="pb-3 pl-4 flex flex-col gap-2.5">
           {showVenueName && (
             <p className="text-sm font-semibold leading-snug">{session.title}</p>
@@ -153,6 +186,7 @@ export default function SessionRow({ session, venue, showVenueName = true, dimme
           <div className="flex flex-col gap-1">
             <a
               href={directionsUrl}
+              onClick={() => sendTrackingEvent({ event: 'directions_click', venue_id: venue.id, session_id: session.id })}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-primary transition-colors w-fit focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded"
@@ -191,6 +225,7 @@ export default function SessionRow({ session, venue, showVenueName = true, dimme
             {session.contact_link && (
               <a
                 href={session.contact_link}
+                onClick={() => sendTrackingEvent({ event: 'contact_click', venue_id: venue.id, session_id: session.id })}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded"
@@ -198,9 +233,20 @@ export default function SessionRow({ session, venue, showVenueName = true, dimme
                 Join / register <ExternalLink className="h-3 w-3" />
               </a>
             )}
+            {onShowOnMap && (
+              <button
+                type="button"
+                onClick={onShowOnMap}
+                className="inline-flex items-center gap-1 rounded text-xs font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              >
+                <MapPinned className="h-3.5 w-3.5" /> Show on map
+              </button>
+            )}
           </div>
         </div>
+        </motion.div>
       )}
+      </AnimatePresence>
     </div>
   )
 }
