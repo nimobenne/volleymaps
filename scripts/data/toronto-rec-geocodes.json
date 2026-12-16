@@ -262,5 +262,23 @@
   "address": "8450 Sheppard Ave East",
   "lat": 43.80516,
   "lng": -79.18983
+ },
+ "24": {
+  "name": "Beaches Recreation Centre",
+  "address": "6 Williamson Rd",
+  "lat": 43.674044,
+  "lng": -79.298596
+ },
+ "509": {
+  "name": "Joseph J. Piccininni Community Recreation Centre",
+  "address": "1369 St. Clair Ave W",
+  "lat": 43.675344,
+  "lng": -79.451431
+ },
+ "780": {
+  "name": "Oakdale Community Centre",
+  "address": "350 Grandravine Dr",
+  "lat": 43.747264,
+  "lng": -79.514922
  }
 }

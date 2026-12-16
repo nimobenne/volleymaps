@@ -149,7 +149,7 @@ Public repo `nimobenne/volleymaps` (fresh history since 2026-11-24; old private 
 2026-12-14 overhaul (one session): audit fixes (hydration #418, map controls overlap, clustering, keyboard pins, Escape, ?venue= deep links, ended sessions sorted last, past one-offs hidden), brand kit and /brand page, motion-based UI, /venues index, Event JSON-LD, per-venue OG cards, admin noindex + data-error banner + coordinate validation, co-located pins fanned out. Data and pin audits are in docs/.
 
 Open: data fixes (need DATABASE_URL; details and sources in docs/data-audit-2026-12-14.md)
-- [ ] **City sync is stale** (last run 2026-11-24; seasons end Dec 14–30). Add geocodes for CKAN locations 24 (Beaches RC), 509 (Joseph J. Piccininni CRC) and 780 (Oakdale CC) to scripts/data/toronto-rec-geocodes.json, then re-run sync-toronto-dropin.mjs before Dec 30. Repeat every ~3 weeks
+- [ ] **City sync**: last run 2026-12-16 (45 venues, 91 sessions). Next run by 2027-01-06, then every ~3 weeks: `node --env-file=.env.local scripts/sync-toronto-dropin.mjs` (`DATABASE_URL` in `.env.local`)
 - [ ] **TMU**: notes show a staff member's personal email publicly. Remove it, un-feature the session, set the website to the TMU Recreation drop-in schedule. Drop-in is paused until 2027-01-11
 - [ ] **TPASC**: all 4 sessions have wrong times; delete the UTSC session (not public)
 - [ ] **Javelin**: Pakmen and Canoe Landing times and prices are outdated; Eastdale is no longer listed (unpublish)
