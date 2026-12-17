@@ -9,6 +9,7 @@ import { getTodaysSessions, hasEnded } from '@/lib/sessions'
 import { matchesFilters, type SessionFilters } from '@/lib/filters'
 import { useMounted, useNowTick } from '@/lib/hooks'
 import Filters from './Filters'
+import { TYPE_COLORS } from './MapPin'
 import LiveFeed from './LiveFeed'
 import SearchBar from './SearchBar'
 import VenuePopover from './VenuePopover'
@@ -57,6 +58,7 @@ export default function HomeClient({ venues, sessions }: HomeClientProps) {
   const [searchQuery, setSearchQuery] = useState('')
   const [userCoords, setUserCoords] = useState<{ lat: number; lng: number } | null>(null)
   const [sheetOpen, setSheetOpen] = useState(false)
+  const [legendOpen, setLegendOpen] = useState<boolean | null>(null)
   // undefined = follow the URL; string/null = the visitor has since picked.
   const [picked, setPicked] = useState<string | null | undefined>(undefined)
 
@@ -170,18 +172,30 @@ export default function HomeClient({ venues, sessions }: HomeClientProps) {
           tick={tick}
         />
 
-        <div
-          role="group"
-          aria-label="Map legend"
-          className="glass absolute bottom-[calc(195px+env(safe-area-inset-bottom,0px))] left-3 z-[5] rounded-xl px-3 py-2 text-[10px] font-medium text-foreground md:bottom-4"
-        >
-          <p className="mb-1 font-display text-xs font-bold uppercase tracking-wide">Map key</p>
-          <div className="flex items-center gap-2.5">
-            <span className="flex items-center gap-1"><i aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ background: 'var(--beach)' }} />Beach</span>
-            <span className="flex items-center gap-1"><i aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ background: 'var(--grass)' }} />Grass</span>
-            <span className="flex items-center gap-1"><i aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ background: 'var(--indoor-soft)' }} />Indoor</span>
+        <div className="absolute bottom-[calc(195px+env(safe-area-inset-bottom,0px))] left-3 z-[5] md:bottom-4">
+          <button
+            type="button"
+            aria-expanded={legendOpen ?? true}
+            aria-controls="map-legend"
+            onClick={() => setLegendOpen(open => open === null ? true : !open)}
+            style={{ background: 'oklch(0.17 0.008 65 / 95%)' }}
+            className="glass min-h-[44px] rounded-lg px-3 text-xs font-semibold text-foreground md:min-h-0 md:py-1.5"
+          >
+            Map key
+          </button>
+          <div
+            id="map-legend"
+            role="group"
+            aria-label="Map legend"
+            className={`glass mt-1 rounded-xl px-3 py-2 text-xs font-medium text-foreground ${legendOpen === null ? 'hidden md:block' : legendOpen ? 'block' : 'hidden'}`}
+          >
+            <div className="flex items-center gap-2.5">
+              <span className="flex items-center gap-1"><i aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ background: TYPE_COLORS.beach }} />Beach</span>
+              <span className="flex items-center gap-1"><i aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ background: TYPE_COLORS.grass }} />Grass</span>
+              <span className="flex items-center gap-1"><i aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ background: TYPE_COLORS.indoor }} />Indoor</span>
+            </div>
+            <p className="mt-1 text-foreground">Cluster rings show the venue mix.</p>
           </div>
-          <p className="mt-1 text-muted-foreground">Cluster rings show the venue mix.</p>
         </div>
 
         {/* Nothing matches: say so on the map, not only inside a collapsed sheet. */}

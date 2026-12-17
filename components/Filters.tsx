@@ -20,7 +20,7 @@ const TYPE_OPTIONS: { value: TypeFilter; label: string; Icon: LucideIcon; tint?:
   { value: 'all',    label: 'All',    Icon: LayoutGrid },
   { value: 'beach',  label: 'Beach',  Icon: Waves,     tint: 'var(--beach)' },
   { value: 'grass',  label: 'Grass',  Icon: Trees,     tint: 'var(--grass)' },
-  { value: 'indoor', label: 'Indoor', Icon: Building2, tint: 'var(--indoor-soft)' },
+  { value: 'indoor', label: 'Indoor', Icon: Building2, tint: 'var(--indoor)' },
 ]
 
 const DAY_OPTIONS: { value: DayFilter; label: string }[] = [
@@ -58,7 +58,7 @@ function PillRow<T extends string>({ label, options, active, onSelect, pillSize 
   const group = useId()
   return (
     <LayoutGroup id={group}>
-      <div role="group" aria-label={label} className="glass flex items-center gap-0.5 rounded-full p-1">
+      <div role="group" aria-label={label} className="glass flex items-center gap-0.5 rounded-full p-1" style={{ background: 'oklch(0.17 0.008 65 / 95%)' }}>
         {options.map(({ value, label: text, Icon, tint }) => {
           const on = active === value
           return (
@@ -66,9 +66,9 @@ function PillRow<T extends string>({ label, options, active, onSelect, pillSize 
               key={value}
               onClick={() => onSelect(value)}
               aria-pressed={on}
-              className={`relative flex items-center gap-1.5 whitespace-nowrap rounded-full py-1.5 font-semibold transition-colors duration-150 after:absolute after:-inset-y-[7px] after:inset-x-0 after:rounded-full after:content-[""] md:after:inset-y-0 ${
-                pillSize === 'md' ? 'min-h-[36px] min-w-[36px] px-2.5 text-xs md:min-h-[40px] md:min-w-[40px] md:px-4 md:text-sm' : 'min-h-[30px] min-w-[36px] px-3 text-[11px] md:min-h-[40px] md:min-w-[40px]'
-              } ${on ? 'text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+              className={`relative flex items-center gap-1.5 whitespace-nowrap rounded-full py-1.5 font-semibold transition-colors duration-150 after:absolute after:inset-y-0 after:inset-x-0 after:rounded-full after:content-[""] md:after:inset-y-0 ${
+                pillSize === 'md' ? 'min-h-[44px] min-w-[36px] px-2.5 text-xs md:min-h-[40px] md:min-w-[40px] md:px-4 md:text-sm' : 'min-h-[44px] min-w-[36px] px-3 text-[11px] md:min-h-[40px] md:min-w-[40px]'
+              } ${on ? 'text-primary-foreground' : 'text-foreground'}`}
             >
               {on && (
                 <motion.span
@@ -112,7 +112,7 @@ export default function Filters({
 
   return (
     <div className="flex flex-col items-center gap-1.5">
-      <div className="flex items-center gap-1.5">
+      <div className="flex flex-col items-center gap-1.5 md:flex-row">
         <PillRow label="Venue type" options={TYPE_OPTIONS} active={typeFilter} onSelect={onTypeChange} pillSize="md" />
         <motion.button
           whileTap={{ scale: 0.9 }}
@@ -120,8 +120,9 @@ export default function Filters({
           aria-expanded={moreOpen}
           aria-controls="refinement-filters"
           aria-label={`${moreOpen ? 'Hide' : 'Show'} day, cost and skill filters${refinementCount > 0 ? `, ${refinementCount} active` : ''}`}
+          style={{ background: moreOpen || refinementCount > 0 ? undefined : 'oklch(0.17 0.008 65 / 95%)' }}
           className={`relative flex min-h-[44px] items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold md:min-h-[40px] ${
-            moreOpen || refinementCount > 0 ? 'bg-primary text-primary-foreground shadow-[0_0_18px_-2px_oklch(0.82_0.17_75/0.55)]' : 'glass text-muted-foreground'
+            moreOpen || refinementCount > 0 ? 'bg-primary text-primary-foreground shadow-[0_0_18px_-2px_oklch(0.82_0.17_75/0.55)]' : 'glass text-foreground'
           }`}
         >
           <span>Filters</span>

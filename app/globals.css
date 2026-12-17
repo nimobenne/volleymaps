@@ -269,6 +269,7 @@
 @media (max-width: 767px) {
   .maplibregl-ctrl-geolocate,
   .maplibregl-ctrl-attrib-button { position: relative; }
+  .maplibregl-ctrl-group:has(.maplibregl-ctrl-geolocate) { overflow: visible; }
   .maplibregl-ctrl-geolocate::before {
     content: "";
     position: absolute;
