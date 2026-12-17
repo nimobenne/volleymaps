@@ -112,7 +112,7 @@ export default function Filters({
   )
 
   return (
-    <div className="flex flex-col items-center gap-1.5">
+    <div className="flex w-full flex-col items-center gap-1.5 md:w-auto">
       <div className="flex items-center gap-1.5">
         <PillRow label="Venue type" options={TYPE_OPTIONS} active={typeFilter} onSelect={onTypeChange} pillSize="md" />
         <motion.button

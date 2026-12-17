@@ -68,7 +68,7 @@ export default function SessionRow({ session, venue, showVenueName = true, dimme
   const startsIn = soon ? minutesUntilStart(session) : null
   const isOneTime = !session.recurring && !!session.specific_date
 
-  const { googleUrl, icsUri } = buildCalendarUrls(session, venue)
+  const calendar = open ? buildCalendarUrls(session, venue) : null
   const { count: rsvpCount } = useRsvpState(session.id)
   const shareUrl = `${SITE_URL}/venues/${venue.slug}#session-${session.id}`
   const shareText = rsvpCount && rsvpCount > 0
@@ -208,7 +208,7 @@ export default function SessionRow({ session, venue, showVenueName = true, dimme
             <RsvpButton sessionId={session.id} />
             <ShareButton url={shareUrl} text={shareText} compact />
             <a
-              href={googleUrl}
+              href={calendar?.googleUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded"
@@ -216,7 +216,7 @@ export default function SessionRow({ session, venue, showVenueName = true, dimme
               <CalendarPlus className="h-3.5 w-3.5" /> Google
             </a>
             <a
-              href={icsUri}
+              href={calendar?.icsUri}
               download={`${session.title.replace(/\s+/g, '-').toLowerCase()}.ics`}
               className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded"
             >

@@ -36,12 +36,52 @@ function makeSession(overrides: Partial<GameSession> = {}): GameSession {
 // Freeze "now" at a known Toronto local instant so day-of-week/date/time math
 // is deterministic instead of depending on when the test happens to run.
 function setTorontoNow(isoUtc: string) {
-  vi.useFakeTimers()
+  vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date(isoUtc))
 }
 
 afterEach(() => {
   vi.useRealTimers()
+  vi.restoreAllMocks()
+})
+
+describe('Toronto clock', () => {
+  it('formats once per minute across repeated session checks, then refreshes', () => {
+    setTorontoNow('2030-07-22T22:59:59Z')
+    const format = vi.spyOn(Intl.DateTimeFormat.prototype, 'formatToParts')
+    const session = makeSession({ specific_date: '2030-07-22', start_time: '19:00', end_time: '20:00' })
+    for (let i = 0; i < 100; i++) {
+      expect(isToday(session)).toBe(true)
+      expect(isStartingSoon(session)).toBe(true)
+      expect(isLiveNow(session)).toBe(false)
+    }
+    expect(format).toHaveBeenCalledTimes(1)
+    vi.setSystemTime(new Date('2030-07-22T23:00:00Z'))
+    expect(isLiveNow(session)).toBe(true)
+    expect(format).toHaveBeenCalledTimes(2)
+  })
+
+  it('refreshes the date and weekday at Toronto midnight', () => {
+    setTorontoNow('2026-07-21T03:59:59Z')
+    const monday = makeSession({ recurring: true, day_of_week: 1 })
+    const tuesday = makeSession({ specific_date: '2026-07-21' })
+    expect(isToday(monday)).toBe(true)
+    expect(isToday(tuesday)).toBe(false)
+    vi.setSystemTime(new Date('2026-07-21T04:00:00Z'))
+    expect(isToday(monday)).toBe(false)
+    expect(isToday(tuesday)).toBe(true)
+  })
+
+  it.each([
+    ['2026-03-08T06:59:59Z', '2026-03-08T07:00:00Z', 121, 60],
+    ['2026-11-01T05:59:59Z', '2026-11-01T06:00:00Z', 121, 180],
+  ])('refreshes across a daylight saving transition at %s', (before, after, first, second) => {
+    setTorontoNow(before)
+    const session = makeSession({ recurring: true, day_of_week: 0, start_time: '04:00' })
+    expect(minutesUntilStart(session)).toBe(first)
+    vi.setSystemTime(new Date(after))
+    expect(minutesUntilStart(session)).toBe(second)
+  })
 })
 
 describe('isToday', () => {

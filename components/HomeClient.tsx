@@ -45,6 +45,14 @@ function subscribeToResize(onChange: () => void) {
   return () => window.removeEventListener('resize', onChange)
 }
 
+function subscribeToDesktop(onChange: () => void) {
+  const media = window.matchMedia('(min-width: 768px)')
+  media.addEventListener('change', onChange)
+  return () => media.removeEventListener('change', onChange)
+}
+
+const readDesktop = () => window.matchMedia('(min-width: 768px)').matches
+
 const SHEET_PEEK = 88
 const NAV_H = 56
 const SPRING = { type: 'spring', stiffness: 380, damping: 38, mass: 0.9 } as const
@@ -57,6 +65,7 @@ export default function HomeClient({ venues, sessions }: HomeClientProps) {
   const [searchQuery, setSearchQuery] = useState('')
   const [userCoords, setUserCoords] = useState<{ lat: number; lng: number } | null>(null)
   const [sheetOpen, setSheetOpen] = useState(false)
+  const [mapReady, setMapReady] = useState(false)
   // undefined = follow the URL; string/null = the visitor has since picked.
   const [picked, setPicked] = useState<string | null | undefined>(undefined)
 
@@ -64,6 +73,27 @@ export default function HomeClient({ venues, sessions }: HomeClientProps) {
   const tick = useNowTick(60_000)
   const urlSlug = useSyncExternalStore(subscribeToUrl, readVenueParam, () => null)
   const viewportH = useSyncExternalStore(subscribeToResize, () => window.innerHeight, () => 800)
+  const desktop = useSyncExternalStore(subscribeToDesktop, readDesktop, () => true)
+
+  useEffect(() => {
+    let idle: number | undefined
+    let timer: number | undefined
+    // Let the filters and active list paint before fetching/evaluating MapLibre.
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        if (typeof window.requestIdleCallback === 'function') {
+          idle = window.requestIdleCallback(() => setMapReady(true), { timeout: 1500 })
+        } else {
+          timer = window.setTimeout(() => setMapReady(true), 0)
+        }
+      })
+    })
+    return () => {
+      cancelAnimationFrame(frame)
+      if (idle !== undefined) window.cancelIdleCallback(idle)
+      if (timer !== undefined) window.clearTimeout(timer)
+    }
+  }, [])
 
   const venueById = useMemo(() => Object.fromEntries(venues.map(v => [v.id, v])), [venues])
   const filters: SessionFilters = useMemo(
@@ -160,15 +190,17 @@ export default function HomeClient({ venues, sessions }: HomeClientProps) {
           />
         </motion.div>
 
-        <Map
-          venues={venues}
-          sessions={sessions}
-          filters={filters}
-          selectedId={visibleSelected?.id ?? null}
-          onSelect={select}
-          onGeolocate={setUserCoords}
-          tick={tick}
-        />
+        {mapReady ? (
+          <Map
+            venues={venues}
+            sessions={sessions}
+            filters={filters}
+            selectedId={visibleSelected?.id ?? null}
+            onSelect={select}
+            onGeolocate={setUserCoords}
+            tick={tick}
+          />
+        ) : <MapLoading />}
 
         {/* Nothing matches: say so on the map, not only inside a collapsed sheet. */}
         <AnimatePresence>
@@ -207,19 +239,21 @@ export default function HomeClient({ venues, sessions }: HomeClientProps) {
       </div>
 
       <aside className="hidden w-80 shrink-0 flex-col overflow-hidden border-l border-border bg-card md:flex lg:w-96">
-        <LiveFeed
-          venues={venues}
-          sessions={sessions}
-          filters={filters}
-          userCoords={userCoords}
-          onClearFilters={clearFilters}
-          onSelectVenue={select}
-          tick={tick}
-        />
+        {desktop && (
+          <LiveFeed
+            venues={venues}
+            sessions={sessions}
+            filters={filters}
+            userCoords={userCoords}
+            onClearFilters={clearFilters}
+            onSelectVenue={select}
+            tick={tick}
+          />
+        )}
       </aside>
 
       {/* Phone sheet. Client-only: its position depends on the viewport height. */}
-      {mounted && (
+      {mounted && !desktop && (
         <motion.div
           className="fixed inset-x-0 z-30 overflow-hidden rounded-t-3xl border-t border-white/10 bg-card shadow-[0_-20px_50px_-20px_rgb(0_0_0/0.8)] md:hidden"
           style={{ y, height: sheetH, bottom: `calc(${NAV_H}px + env(safe-area-inset-bottom, 0px))` }}

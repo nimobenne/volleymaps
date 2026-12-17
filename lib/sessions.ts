@@ -2,27 +2,33 @@ import { GameSession } from '@/types'
 
 const TZ = 'America/Toronto'
 
+const torontoClock = new Intl.DateTimeFormat('en-CA', {
+  timeZone: TZ,
+  hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  year: 'numeric', month: '2-digit', day: '2-digit',
+  weekday: 'short',
+})
+
+let cachedMinute: number
+let cachedNow: { minutes: number; dayOfWeek: number; dateStr: string }
+
 function getTorontoNow(): { minutes: number; dayOfWeek: number; dateStr: string } {
-  const now = new Date()
-  // Parse Toronto local time using Intl
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: TZ,
-    hour: '2-digit', minute: '2-digit', hour12: false,
-    year: 'numeric', month: '2-digit', day: '2-digit',
-    weekday: 'short',
-  }).formatToParts(now)
+  const now = Date.now()
+  const minute = Math.floor(now / 60_000)
+  // Every session shares this clock; refresh at minute, midnight and DST boundaries.
+  if (minute === cachedMinute) return cachedNow
+  const parts = torontoClock.formatToParts(now)
 
   const get = (type: string) => parts.find(p => p.type === type)?.value ?? '0'
   const h = parseInt(get('hour'), 10)
   const m = parseInt(get('minute'), 10)
   // Reconstruct YYYY-MM-DD
   const dateStr = `${get('year')}-${get('month')}-${get('day')}`
-  // Get day index Sun=0..Sat=6 from a Date built in Toronto local time
-  const dayOfWeek = new Date(
-    now.toLocaleString('en-US', { timeZone: TZ })
-  ).getDay()
+  const dayOfWeek = DAY_NAMES.indexOf(get('weekday'))
 
-  return { minutes: h * 60 + m, dayOfWeek, dateStr }
+  cachedMinute = minute
+  cachedNow = { minutes: h * 60 + m, dayOfWeek, dateStr }
+  return cachedNow
 }
 
 export function isToday(session: GameSession): boolean {
