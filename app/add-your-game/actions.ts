@@ -2,9 +2,16 @@
 
 import { dbResult } from '@/lib/db'
 import { safeHttpUrl } from '@/lib/safe-url'
+import { headers } from 'next/headers'
+import { getClientIp, isRateLimited } from '@/lib/rate-limit'
 
 export async function submitGame(data: FormData) {
   if (data.get('website_url')) return { ok: true }
+  // shortcut: per-instance cap resets on cold start; move to DB if attacked.
+  const ip = getClientIp(await headers())
+  if (isRateLimited(`game-submission:${ip}`, 5, 60 * 60 * 1000)) {
+    return { error: 'Too many submissions, try again later.' }
+  }
   const field = (name: string, max: number) => String(data.get(name) ?? '').trim().slice(0, max)
   const name = field('name', 100)
   const email = field('email', 200)
