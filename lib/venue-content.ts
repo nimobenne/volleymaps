@@ -135,7 +135,7 @@ export function buildVenueMetaDescription(
   } else {
     parts.push('No sessions listed right now.')
   }
-  let text = parts.join(' ')
+  const text = parts.join(' ')
   for (const tail of [' Times, prices and directions.', ' Times and directions.']) {
     if ((text + tail).length <= 160) return text + tail
   }
