@@ -13,6 +13,7 @@ import { getVenueColor, getVenueLabel } from '@/lib/utils'
 import { getVenueBySlug, getVenueSessions, PublicDataError } from '@/lib/data'
 import { nextOccurrence } from '@/lib/schedule'
 import { SITE_URL } from '@/lib/site'
+import { buildVenueTitle } from '@/lib/seo-title'
 import DirectionsLink from '@/components/VenueDirectionsLink'
 
 export const revalidate = 3600
@@ -54,12 +55,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if (!venue) return { title: 'Venue not found' }
   const typeLabel = getVenueLabel(venue.type)
   const days = daysSummary(sessions)
-  const title = `${venue.name}: ${typeLabel} Volleyball in ${venue.city || 'Toronto'}`
+  const title = buildVenueTitle(venue.name, venue.type)
   const description = sessions.length
     ? `${typeLabel} pickup volleyball at ${venue.name}, ${venue.address}, ${venue.city || 'Toronto'}. ${sessions.length} session${sessions.length === 1 ? '' : 's'} a week${days ? ` (${days})` : ''}. ${costSummary(sessions)}. Times, prices and directions.`
     : `${typeLabel} volleyball at ${venue.name}, ${venue.address}, ${venue.city || 'Toronto'}. Schedule and directions on VolleyMaps.`
   return {
-    title,
+    title: { absolute: title },
     description,
     alternates: { canonical: `/venues/${slug}` },
     openGraph: { title, description, url: `${SITE_URL}/venues/${slug}`, siteName: 'VolleyMaps', type: 'website' },
