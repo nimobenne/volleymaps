@@ -73,7 +73,7 @@ export default function BrandPage() {
             <div aria-hidden className="mx-auto mt-2 h-2 w-14 rounded-full bg-black/50 blur-[3px]" />
           </Reveal>
           <Reveal delay={0.1}>
-            <Wordmark className="mt-6 text-6xl md:text-8xl" />
+            <h1 className="mt-6"><Wordmark className="text-6xl md:text-8xl" /></h1>
           </Reveal>
           <Reveal delay={0.16}>
             <p className="mt-4 font-display text-lg font-bold uppercase italic tracking-[0.25em] text-muted-foreground">Find your next game</p>

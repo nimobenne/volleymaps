@@ -76,3 +76,12 @@ export async function getVenueSessions(venueId: string): Promise<GameSession[]> 
   throwOnQueryError(error)
   return ((data ?? []) as GameSession[]).filter(sess => isInSeason(sess))
 }
+
+// Venue pages need to explain upcoming and ended seasons. Keep this separate
+// from the public in-season read used by maps, feeds and embeds.
+export async function getVenueSessionsWithoutSeasonFilter(venueId: string): Promise<GameSession[]> {
+  if (mockMode()) return MOCK_SESSIONS.filter(s => s.venue_id === venueId)
+  const { data, error } = await dbResult<GameSession>('SELECT s.* FROM game_sessions s JOIN venues v ON v.id = s.venue_id WHERE s.venue_id = $1 AND v.approved = true ORDER BY s.day_of_week, s.start_time', [venueId])
+  throwOnQueryError(error)
+  return (data ?? []) as GameSession[]
+}
