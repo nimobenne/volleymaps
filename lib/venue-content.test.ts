@@ -1,6 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { GameSession, Venue } from '@/types'
 import { buildVenueSummary, getNearestVenues } from './venue-content'
+
+vi.mock('server-only', () => ({}))
 
 const venue = (overrides: Partial<Venue> = {}): Venue => ({
   id: 'origin', name: 'Adam Beck Community Centre', type: 'indoor', address: '10 Claremore Ave',
@@ -40,6 +42,20 @@ describe('buildVenueSummary', () => {
     expect(summary).not.toContain('cost')
     expect(summary).not.toContain('skill level')
     expect(summary).not.toContain('organiser link')
+  })
+
+  it('describes upcoming sessions as future', () => {
+    const summary = buildVenueSummary(venue(), [session({ season_start: '2027-01-04' })], 'upcoming', '2027-01-04')
+    expect(summary).toContain('Sessions start Jan 4.')
+    expect(summary).not.toContain('listed each week')
+    expect(summary).not.toContain('sessions run')
+  })
+
+  it('describes an ended schedule as last season', () => {
+    const summary = buildVenueSummary(venue(), [session({ season_end: '2026-10-31' })], 'ended', '2026-10-31')
+    expect(summary).toContain('No sessions are listed right now; last season ran until Oct 31.')
+    expect(summary).toContain('Last season had 1 recurring session each week.')
+    expect(summary).toContain("Last season's recurring sessions ran Monday")
   })
 })
 

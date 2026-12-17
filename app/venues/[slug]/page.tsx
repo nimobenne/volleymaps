@@ -10,11 +10,12 @@ import Reveal from '@/components/Reveal'
 import DataLoadError from '@/components/DataLoadError'
 import { DAY_NAMES_FULL } from '@/lib/sessions'
 import { getVenueColor, getVenueLabel } from '@/lib/utils'
-import { getVenueBySlug, getVenueSessions, getVenues, PublicDataError } from '@/lib/data'
+import { getVenueBySlug, getVenueSessionsWithoutSeasonFilter, getVenues, PublicDataError } from '@/lib/data'
 import { nextOccurrence } from '@/lib/schedule'
 import { SITE_URL } from '@/lib/site'
 import { buildVenueTitle } from '@/lib/seo-title'
 import { buildVenueSummary, getNearestVenues } from '@/lib/venue-content'
+import { formatVenueDate, splitVenueSessions, venueSessionStartDate, venueSessionState } from '@/lib/venue-sessions'
 import DirectionsLink from '@/components/VenueDirectionsLink'
 
 export const revalidate = 3600
@@ -42,24 +43,45 @@ function costSummary(sessions: GameSession[]): string {
   return 'Varies'
 }
 
+function upcomingStartDate(sessions: GameSession[]): string | undefined {
+  return sessions.map(venueSessionStartDate).filter((date): date is string => Boolean(date)).sort()[0]
+}
+
+function endedDate(sessions: GameSession[]): string | undefined {
+  return sessions.map(session => session.recurring ? session.season_end : session.specific_date)
+    .filter((date): date is string => Boolean(date)).sort().at(-1)
+}
+
+function sessionStatusDate(session: GameSession): string | undefined {
+  return venueSessionStartDate(session) ?? undefined
+}
+
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params
   let venue: Venue | null
   let sessions: GameSession[] = []
   try {
     venue = await getVenueBySlug(slug)
-    if (venue) sessions = await getVenueSessions(venue.id)
+    if (venue) sessions = await getVenueSessionsWithoutSeasonFilter(venue.id)
   } catch (error) {
     if (error instanceof PublicDataError) return { title: 'Venue' }
     throw error
   }
   if (!venue) return { title: 'Venue not found' }
-  const typeLabel = getVenueLabel(venue.type)
-  const days = daysSummary(sessions)
+  const split = splitVenueSessions(sessions)
+  const state = venueSessionState(split)
+  const shownSessions = state === 'current' ? split.current
+    : state === 'upcoming' ? split.upcoming
+      : state === 'ended' ? split.ended.filter(session => session.recurring) : []
+  const stateDate = state === 'upcoming' ? upcomingStartDate(split.upcoming)
+    : state === 'ended' ? endedDate(split.ended.filter(session => session.recurring)) : undefined
+  const days = daysSummary(shownSessions)
   const title = buildVenueTitle(venue.name, venue.type, venue.city)
-  const description = sessions.length
-    ? `${typeLabel} pickup volleyball at ${venue.name}, ${venue.address}, ${venue.city || 'Toronto'}. ${sessions.length} session${sessions.length === 1 ? '' : 's'} a week${days ? ` (${days})` : ''}. ${costSummary(sessions)}. Times, prices and directions.`
-    : `${typeLabel} volleyball at ${venue.name}, ${venue.address}, ${venue.city || 'Toronto'}. Schedule and directions on VolleyMaps.`
+  const availability = buildVenueSummary(venue, shownSessions, state, stateDate)
+  const sessionDetails = state === 'current' && shownSessions.length
+    ? ` ${shownSessions.length} session${shownSessions.length === 1 ? '' : 's'}${days ? ` (${days})` : ''}. ${costSummary(shownSessions)}.`
+    : ''
+  const description = `${availability}${sessionDetails} Times, prices and directions.`
   return {
     title: { absolute: title },
     description,
@@ -77,27 +99,36 @@ export default async function VenuePage({ params }: PageProps) {
   try {
     venue = await getVenueBySlug(slug)
     if (!venue) notFound()
-    ;[allSessions, venues] = await Promise.all([getVenueSessions(venue.id), getVenues()])
+    ;[allSessions, venues] = await Promise.all([getVenueSessionsWithoutSeasonFilter(venue.id), getVenues()])
   } catch (error) {
     if (error instanceof PublicDataError) return <DataLoadError />
     throw error
   }
 
-  const recurring = allSessions.filter(s => s.recurring)
-  const oneOffs = allSessions.filter(s => !s.recurring && s.specific_date)
-  const byDay = DAY_NAMES_FULL.map((day, i) => ({ day, sessions: recurring.filter(s => s.day_of_week === i) })).filter(d => d.sessions.length > 0)
+  const split = splitVenueSessions(allSessions)
+  const state = venueSessionState(split)
+  const currentRecurring = split.current.filter(s => s.recurring)
+  const todayOneOffs = split.current.filter(s => !s.recurring && s.specific_date)
+  const upcoming = split.upcoming
+  const lastSeason = split.ended.filter(s => s.recurring)
+  const displayedSessions = state === 'current' ? split.current
+    : state === 'upcoming' ? upcoming
+      : state === 'ended' ? lastSeason : []
+  const stateDate = state === 'upcoming' ? upcomingStartDate(upcoming)
+    : state === 'ended' ? endedDate(lastSeason) : undefined
+  const byDay = DAY_NAMES_FULL.map((day, i) => ({ day, sessions: currentRecurring.filter(s => s.day_of_week === i) })).filter(d => d.sessions.length > 0)
 
   const venueColor = getVenueColor(venue.type)
   const TypeIcon = TYPE_ICON[venue.type] ?? Building2
   const typeLabel = getVenueLabel(venue.type)
   const url = `${SITE_URL}/venues/${venue.slug}`
-  const skills = new Set(allSessions.map(s => s.skill_level).filter(l => l !== 'all'))
-  const summary = buildVenueSummary(venue, allSessions)
+  const skills = new Set(displayedSessions.map(s => s.skill_level).filter(l => l !== 'all'))
+  const summary = buildVenueSummary(venue, displayedSessions, state, stateDate)
   const nearbyVenues = getNearestVenues(venue, venues)
   const organiserLink = venue.website
     ? { href: venue.website, label: 'Venue website' }
-    : allSessions.find(session => session.contact_link)?.contact_link
-      ? { href: allSessions.find(session => session.contact_link)!.contact_link!, label: 'Session organiser' }
+    : displayedSessions.find(session => session.contact_link)?.contact_link
+      ? { href: displayedSessions.find(session => session.contact_link)!.contact_link!, label: 'Session organiser' }
       : null
 
   const place = {
@@ -108,7 +139,7 @@ export default async function VenuePage({ params }: PageProps) {
   }
   // Each session as a SportsEvent with its next real date, plus the weekly
   // pattern as a Schedule. Google needs startDate to show event results.
-  const events = allSessions.flatMap(s => {
+  const events = [...split.current, ...split.upcoming].flatMap(s => {
     const next = nextOccurrence(s)
     if (!next) return []
     return [{
@@ -148,8 +179,8 @@ export default async function VenuePage({ params }: PageProps) {
   }
 
   const facts = [
-    { Icon: CalendarDays, label: 'Plays', value: daysSummary(allSessions) || 'See schedule' },
-    { Icon: Wallet, label: 'Cost', value: allSessions.length ? costSummary(allSessions) : '–' },
+    { Icon: CalendarDays, label: 'Plays', value: state === 'ended' ? 'Last season' : state === 'upcoming' && stateDate ? `Starts ${formatVenueDate(stateDate)}` : state === 'current' ? daysSummary(displayedSessions) || 'See schedule' : 'See schedule' },
+    { Icon: Wallet, label: 'Cost', value: displayedSessions.length ? costSummary(displayedSessions) : '–' },
     { Icon: Gauge, label: 'Level', value: skills.size ? [...skills].map(s => s[0].toUpperCase() + s.slice(1)).join(', ') : 'All levels' },
   ]
 
@@ -232,33 +263,70 @@ export default async function VenuePage({ params }: PageProps) {
         </section>
 
         <section className="mt-10">
-          <Reveal>
-            <h2 className="mb-5 font-display text-2xl font-extrabold uppercase italic tracking-wide">Weekly schedule</h2>
-          </Reveal>
-          {byDay.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No recurring sessions listed right now.</p>
-          ) : (
+          {state === 'current' ? <>
+            <Reveal><h2 className="mb-5 font-display text-2xl font-extrabold uppercase italic tracking-wide">Weekly schedule</h2></Reveal>
+            {byDay.length === 0 ? <p className="text-sm text-muted-foreground">No recurring sessions listed right now.</p> : (
+              <div className="flex flex-col gap-3">
+                {byDay.map(({ day, sessions: daySessions }, i) => (
+                  <Reveal key={day} delay={Math.min(i, 6) * 0.04} className="rounded-2xl border border-border bg-card px-4 pb-1 pt-3">
+                    <h3 className="mb-1 flex items-center gap-2 font-display text-sm font-bold uppercase italic tracking-[0.14em] text-muted-foreground">
+                      <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: venueColor }} />{day}
+                    </h3>
+                    {daySessions.map(s => <SessionRow key={s.id} session={s} venue={venue} showVenueName={false} />)}
+                  </Reveal>
+                ))}
+              </div>
+            )}
+          </> : state === 'upcoming' ? <>
+            <Reveal><h2 className="mb-5 font-display text-2xl font-extrabold uppercase italic tracking-wide">Coming up</h2></Reveal>
             <div className="flex flex-col gap-3">
-              {byDay.map(({ day, sessions: daySessions }, i) => (
-                <Reveal key={day} delay={Math.min(i, 6) * 0.04} className="rounded-2xl border border-border bg-card px-4 pb-1 pt-3">
-                  <h3 className="mb-1 flex items-center gap-2 font-display text-sm font-bold uppercase italic tracking-[0.14em] text-muted-foreground">
-                    <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: venueColor }} />
-                    {day}
-                  </h3>
-                  {daySessions.map(s => <SessionRow key={s.id} session={s} venue={venue} showVenueName={false} />)}
+              {upcoming.map((session, i) => (
+                <Reveal key={session.id} delay={Math.min(i, 6) * 0.04} className="rounded-2xl border border-border bg-card px-4 pb-1 pt-2">
+                  <p className="mb-1 text-xs font-bold uppercase tracking-wide text-soon">Starts {sessionStatusDate(session) ? formatVenueDate(sessionStatusDate(session)!) : 'soon'}</p>
+                  <SessionRow session={session} venue={venue} showVenueName={false} />
                 </Reveal>
               ))}
             </div>
-          )}
+          </> : state === 'ended' ? <>
+            {lastSeason.length > 0 && <>
+              <Reveal><h2 className="mb-5 font-display text-2xl font-extrabold uppercase italic tracking-wide">Last season</h2></Reveal>
+              <div className="flex flex-col gap-3">
+              {lastSeason.map((session, i) => (
+                <Reveal key={session.id} delay={Math.min(i, 6) * 0.04} className="rounded-2xl border border-border bg-card px-4 pb-1 pt-2">
+                  {session.season_end && <p className="mb-1 text-xs font-bold uppercase tracking-wide text-muted-foreground">Ended {formatVenueDate(session.season_end)}</p>}
+                  <SessionRow session={session} venue={venue} showVenueName={false} />
+                </Reveal>
+              ))}
+              </div>
+            </>}
+            <p className="mt-3 text-sm text-muted-foreground">This venue has no sessions listed right now.</p>
+          </> : <>
+            <Reveal><h2 className="mb-5 font-display text-2xl font-extrabold uppercase italic tracking-wide">Weekly schedule</h2></Reveal>
+            <p className="text-sm text-muted-foreground">No sessions listed right now.</p>
+          </>}
         </section>
 
-        {oneOffs.length > 0 && (
+        {state === 'current' && upcoming.length > 0 && (
+          <section className="mt-10">
+            <Reveal><h2 className="mb-5 font-display text-2xl font-extrabold uppercase italic tracking-wide">Coming up</h2></Reveal>
+            <div className="flex flex-col gap-3">
+              {upcoming.map(session => (
+                <div key={session.id} className="rounded-2xl border border-border bg-card px-4 pb-1 pt-2">
+                  <p className="mb-1 text-xs font-bold uppercase tracking-wide text-soon">Starts {sessionStatusDate(session) ? formatVenueDate(sessionStatusDate(session)!) : 'soon'}</p>
+                  <SessionRow session={session} venue={venue} showVenueName={false} />
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {state === 'current' && todayOneOffs.length > 0 && (
           <section className="mt-10">
             <Reveal>
-              <h2 className="mb-5 font-display text-2xl font-extrabold uppercase italic tracking-wide">Upcoming one-offs</h2>
+              <h2 className="mb-5 font-display text-2xl font-extrabold uppercase italic tracking-wide">Today</h2>
             </Reveal>
             <Reveal className="rounded-2xl border border-border bg-card px-4 pb-1 pt-2">
-              {oneOffs.map(s => <SessionRow key={s.id} session={s} venue={venue} showVenueName={false} />)}
+              {todayOneOffs.map(s => <SessionRow key={s.id} session={s} venue={venue} showVenueName={false} />)}
             </Reveal>
           </section>
         )}

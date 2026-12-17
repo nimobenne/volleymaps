@@ -1,6 +1,13 @@
 import type { GameSession, Venue } from '@/types'
+import type { VenueSessionState } from './venue-sessions'
+import { formatVenueDate } from './venue-sessions'
 
-export function buildVenueSummary(venue: Venue, sessions: GameSession[]): string {
+export function buildVenueSummary(
+  venue: Venue,
+  sessions: GameSession[],
+  state: VenueSessionState = 'current',
+  stateDate?: string,
+): string {
   const sentences: string[] = []
   const types = { indoor: 'indoor', beach: 'beach', grass: 'grass' } as const
   const venueType = types[venue.type]
@@ -16,13 +23,26 @@ export function buildVenueSummary(venue: Venue, sessions: GameSession[]): string
   }
 
   const recurring = sessions.filter(session => session.recurring)
-  if (recurring.length) {
+  if (state === 'upcoming' && stateDate) {
+    sentences.push(`Sessions start ${formatVenueDate(stateDate)}.`)
+  } else if (state === 'ended') {
+    sentences.push(stateDate
+      ? `No sessions are listed right now; last season ran until ${formatVenueDate(stateDate)}.`
+      : 'No sessions are listed right now.')
+  } else if (state === 'empty') {
+    sentences.push('No sessions are listed right now.')
+  }
+  if (recurring.length && state === 'ended') {
+    sentences.push(`Last season had ${recurring.length} recurring ${recurring.length === 1 ? 'session' : 'sessions'} each week.`)
+  } else if (recurring.length && state === 'current') {
     sentences.push(`It has ${recurring.length} recurring ${recurring.length === 1 ? 'session' : 'sessions'} listed each week.`)
+  } else if (sessions.length && state === 'current') {
+    sentences.push(`${sessions.length} ${sessions.length === 1 ? 'session is' : 'sessions are'} listed now.`)
   }
 
   const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
   const scheduleByDay = new Map<number, Set<string>>()
-  for (const session of recurring) {
+  for (const session of state === 'current' || state === 'ended' ? recurring : []) {
     const day = session.day_of_week
     const start = formatTime(session.start_time)
     const end = formatTime(session.end_time)
@@ -35,7 +55,7 @@ export function buildVenueSummary(venue: Venue, sessions: GameSession[]): string
     const schedule = [...scheduleByDay.entries()]
       .sort(([dayA], [dayB]) => dayA - dayB)
       .map(([day, windows]) => `${dayNames[day]} at ${[...windows].sort().join(' and ')}`)
-    sentences.push(`Listed recurring sessions run ${schedule.join('; ')}.`)
+    sentences.push(`${state === 'ended' ? "Last season's" : 'Listed'} recurring sessions ${state === 'ended' ? 'ran' : 'run'} ${schedule.join('; ')}.`)
   } else {
     const days = [...new Set(recurring.map(session => session.day_of_week).filter((day): day is number => day != null && Boolean(dayNames[day])))].sort((a, b) => a - b)
     if (days.length) sentences.push(`Listed recurring days are ${days.map(day => dayNames[day]).join(', ')}.`)
