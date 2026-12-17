@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { GameSession, Venue } from '@/types'
-import { buildVenueSummary, getNearestVenues } from './venue-content'
+import { buildVenueMetaDescription, buildVenueSummary, getNearestVenues } from './venue-content'
 
 vi.mock('server-only', () => ({}))
 
@@ -70,5 +70,21 @@ describe('getNearestVenues', () => {
     ]
 
     expect(getNearestVenues(venue(), candidates).map(item => item.id)).toEqual(['nearer', 'near', 'far'])
+  })
+})
+
+describe('buildVenueMetaDescription', () => {
+  it('stays within 160 characters in every state', () => {
+    const long = venue({ name: 'Ethennonnhawahstihnen Community Recreation Centre and Library', city: 'Toronto' })
+    for (const text of [
+      buildVenueMetaDescription(long, 'current', { sessions: 3, days: 'Mon, Wed, Fri', cost: 'Free + paid' }),
+      buildVenueMetaDescription(long, 'upcoming', { date: '2027-01-05' }),
+      buildVenueMetaDescription(long, 'ended', { date: '2026-09-30' }),
+      buildVenueMetaDescription(long, 'empty'),
+    ]) expect(text.length).toBeLessThanOrEqual(160)
+  })
+
+  it('names the start date for an upcoming venue', () => {
+    expect(buildVenueMetaDescription(venue(), 'upcoming', { date: '2027-01-05' })).toContain('Sessions start Jan 5.')
   })
 })

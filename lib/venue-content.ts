@@ -116,3 +116,28 @@ function haversineDistance(latA: number, lngA: number, latB: number, lngB: numbe
     + Math.cos(radians(latA)) * Math.cos(radians(latB)) * Math.sin(deltaLng / 2) ** 2
   return 6371 * 2 * Math.atan2(Math.sqrt(value), Math.sqrt(1 - value))
 }
+
+// Meta descriptions stay within the 160 characters search results show; the long summary is for the page body.
+export function buildVenueMetaDescription(
+  venue: Venue,
+  state: VenueSessionState,
+  facts: { sessions?: number; days?: string; cost?: string; date?: string } = {},
+): string {
+  const type = venue.type === 'beach' ? 'Beach' : venue.type === 'grass' ? 'Grass' : 'Indoor'
+  const parts = [`${type} pickup volleyball at ${venue.name}, ${venue.city?.trim() || 'Toronto'}.`]
+  if (state === 'current' && facts.sessions) {
+    parts.push(`${facts.sessions} session${facts.sessions === 1 ? '' : 's'} a week${facts.days ? ` (${facts.days})` : ''}.`)
+    if (facts.cost) parts.push(`${facts.cost}.`)
+  } else if (state === 'upcoming' && facts.date) {
+    parts.push(`Sessions start ${formatVenueDate(facts.date)}.`)
+  } else if (state === 'ended') {
+    parts.push(facts.date ? `No sessions right now; last season ended ${formatVenueDate(facts.date)}.` : 'No sessions listed right now.')
+  } else {
+    parts.push('No sessions listed right now.')
+  }
+  let text = parts.join(' ')
+  for (const tail of [' Times, prices and directions.', ' Times and directions.']) {
+    if ((text + tail).length <= 160) return text + tail
+  }
+  return text.length <= 160 ? text : `${text.slice(0, 157).trimEnd()}...`
+}

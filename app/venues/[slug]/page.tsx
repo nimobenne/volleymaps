@@ -14,7 +14,7 @@ import { getVenueBySlug, getVenueSessionsWithoutSeasonFilter, getVenues, PublicD
 import { nextOccurrence } from '@/lib/schedule'
 import { SITE_URL } from '@/lib/site'
 import { buildVenueTitle } from '@/lib/seo-title'
-import { buildVenueSummary, getNearestVenues } from '@/lib/venue-content'
+import { buildVenueMetaDescription, buildVenueSummary, getNearestVenues } from '@/lib/venue-content'
 import { formatVenueDate, splitVenueSessions, venueSessionStartDate, venueSessionState } from '@/lib/venue-sessions'
 import DirectionsLink from '@/components/VenueDirectionsLink'
 
@@ -77,11 +77,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     : state === 'ended' ? endedDate(split.ended.filter(session => session.recurring)) : undefined
   const days = daysSummary(shownSessions)
   const title = buildVenueTitle(venue.name, venue.type, venue.city)
-  const availability = buildVenueSummary(venue, shownSessions, state, stateDate)
-  const sessionDetails = state === 'current' && shownSessions.length
-    ? ` ${shownSessions.length} session${shownSessions.length === 1 ? '' : 's'}${days ? ` (${days})` : ''}. ${costSummary(shownSessions)}.`
-    : ''
-  const description = `${availability}${sessionDetails} Times, prices and directions.`
+  const description = buildVenueMetaDescription(venue, state, {
+    sessions: shownSessions.length, days, cost: costSummary(shownSessions), date: stateDate,
+  })
   return {
     title: { absolute: title },
     description,
