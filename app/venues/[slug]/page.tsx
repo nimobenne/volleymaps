@@ -10,10 +10,11 @@ import Reveal from '@/components/Reveal'
 import DataLoadError from '@/components/DataLoadError'
 import { DAY_NAMES_FULL } from '@/lib/sessions'
 import { getVenueColor, getVenueLabel } from '@/lib/utils'
-import { getVenueBySlug, getVenueSessions, PublicDataError } from '@/lib/data'
+import { getVenueBySlug, getVenueSessions, getVenues, PublicDataError } from '@/lib/data'
 import { nextOccurrence } from '@/lib/schedule'
 import { SITE_URL } from '@/lib/site'
 import { buildVenueTitle } from '@/lib/seo-title'
+import { buildVenueSummary, getNearestVenues } from '@/lib/venue-content'
 import DirectionsLink from '@/components/VenueDirectionsLink'
 
 export const revalidate = 3600
@@ -72,10 +73,11 @@ export default async function VenuePage({ params }: PageProps) {
 
   let venue: Venue | null = null
   let allSessions: GameSession[]
+  let venues: Venue[]
   try {
     venue = await getVenueBySlug(slug)
     if (!venue) notFound()
-    allSessions = await getVenueSessions(venue.id)
+    ;[allSessions, venues] = await Promise.all([getVenueSessions(venue.id), getVenues()])
   } catch (error) {
     if (error instanceof PublicDataError) return <DataLoadError />
     throw error
@@ -90,6 +92,13 @@ export default async function VenuePage({ params }: PageProps) {
   const typeLabel = getVenueLabel(venue.type)
   const url = `${SITE_URL}/venues/${venue.slug}`
   const skills = new Set(allSessions.map(s => s.skill_level).filter(l => l !== 'all'))
+  const summary = buildVenueSummary(venue, allSessions)
+  const nearbyVenues = getNearestVenues(venue, venues)
+  const organiserLink = venue.website
+    ? { href: venue.website, label: 'Venue website' }
+    : allSessions.find(session => session.contact_link)?.contact_link
+      ? { href: allSessions.find(session => session.contact_link)!.contact_link!, label: 'Session organiser' }
+      : null
 
   const place = {
     '@type': 'Place',
@@ -211,6 +220,17 @@ export default async function VenuePage({ params }: PageProps) {
           ))}
         </div>
 
+        <section className="mt-8 rounded-2xl border border-border bg-card/60 p-5" aria-label="Venue summary">
+          <p className="text-sm leading-7 text-muted-foreground">
+            {summary}{' '}
+            {organiserLink && (
+              <a href={organiserLink.href} target="_blank" rel="noopener noreferrer" className="font-semibold text-primary hover:underline">
+                {organiserLink.label}
+              </a>
+            )}
+          </p>
+        </section>
+
         <section className="mt-10">
           <Reveal>
             <h2 className="mb-5 font-display text-2xl font-extrabold uppercase italic tracking-wide">Weekly schedule</h2>
@@ -240,6 +260,24 @@ export default async function VenuePage({ params }: PageProps) {
             <Reveal className="rounded-2xl border border-border bg-card px-4 pb-1 pt-2">
               {oneOffs.map(s => <SessionRow key={s.id} session={s} venue={venue} showVenueName={false} />)}
             </Reveal>
+          </section>
+        )}
+
+        {nearbyVenues.length > 0 && (
+          <section className="mt-10">
+            <Reveal>
+              <h2 className="mb-4 font-display text-2xl font-extrabold uppercase italic tracking-wide">Nearby venues</h2>
+            </Reveal>
+            <ul className="grid gap-2 sm:grid-cols-2">
+              {nearbyVenues.map(nearby => (
+                <li key={nearby.id}>
+                  <Link href={`/venues/${nearby.slug}`} className="block rounded-xl border border-border bg-card px-4 py-3 transition-colors hover:border-primary/40 hover:bg-muted">
+                    <span className="font-semibold">{nearby.name}</span>
+                    <span className="mt-1 block text-xs capitalize text-muted-foreground">{nearby.type} volleyball · {nearby.address}{nearby.city ? `, ${nearby.city}` : ''}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
           </section>
         )}
 
