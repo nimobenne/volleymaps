@@ -30,7 +30,7 @@ export default async function HomePage() {
         <HomeClient venues={venues} sessions={sessions} />
       </div>
 
-      <section className="mx-auto max-w-5xl space-y-8 px-4 py-12 md:py-16" aria-labelledby="toronto-volleyball-heading">
+      <section className="mx-auto max-w-5xl space-y-8 px-4 pt-12 pb-48 md:py-16" aria-labelledby="toronto-volleyball-heading">
         <div className="max-w-3xl">
           <p className="text-xs font-bold uppercase tracking-[0.22em] text-primary">Find a court that fits</p>
           <h2 id="toronto-volleyball-heading" className="mt-2 font-display text-3xl font-extrabold uppercase italic tracking-wide md:text-4xl">

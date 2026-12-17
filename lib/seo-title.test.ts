@@ -13,4 +13,9 @@ describe('buildVenueTitle', () => {
     expect(title.length).toBeLessThanOrEqual(60)
     expect(title).toMatch(/…: Indoor Volleyball Toronto$/)
   })
+
+  it('names the venue city when it is not Toronto', () => {
+    expect(buildVenueTitle('Javelin Sports', 'indoor', 'Mississauga'))
+      .toBe('Javelin Sports: Indoor Volleyball Mississauga')
+  })
 })

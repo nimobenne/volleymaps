@@ -56,7 +56,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if (!venue) return { title: 'Venue not found' }
   const typeLabel = getVenueLabel(venue.type)
   const days = daysSummary(sessions)
-  const title = buildVenueTitle(venue.name, venue.type)
+  const title = buildVenueTitle(venue.name, venue.type, venue.city)
   const description = sessions.length
     ? `${typeLabel} pickup volleyball at ${venue.name}, ${venue.address}, ${venue.city || 'Toronto'}. ${sessions.length} session${sessions.length === 1 ? '' : 's'} a week${days ? ` (${days})` : ''}. ${costSummary(sessions)}. Times, prices and directions.`
     : `${typeLabel} volleyball at ${venue.name}, ${venue.address}, ${venue.city || 'Toronto'}. Schedule and directions on VolleyMaps.`
