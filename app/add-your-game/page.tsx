@@ -50,7 +50,7 @@ export default function AddYourGamePage() {
     <div className="max-w-lg mx-auto px-4 py-8">
       <Link
         href="/"
-        className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-8 transition-colors"
+        className="inline-flex min-h-11 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-8 transition-colors md:min-h-5"
       >
         <ArrowLeft className="h-4 w-4" /> Back to map
       </Link>
@@ -66,21 +66,21 @@ export default function AddYourGamePage() {
         {/* Honeypot — hidden from humans, bots fill it */}
         <input type="text" name="website_url" tabIndex={-1} aria-hidden="true" className="hidden" />
         <Section title="Your info">
-          <Field label="Name" name="name" required placeholder="Alex Smith" />
-          <Field label="Email" name="email" type="email" required placeholder="you@example.com" />
+          <Field label="Name" name="name" autoComplete="name" required placeholder="Alex Smith" />
+          <Field label="Email" name="email" type="email" autoComplete="email" required placeholder="you@example.com" />
         </Section>
 
         <Section title="Venue">
-          <Field label="Location name" name="venue_name" required placeholder="Woodbine Beach" />
-          <Field label="Full address" name="address" required placeholder="1675 Lake Shore Blvd E, Toronto, ON" />
-          <Field label="City" name="city" required placeholder="Toronto" />
+          <Field label="Location name" name="venue_name" autoComplete="organization" required placeholder="Woodbine Beach" />
+          <Field label="Full address" name="address" autoComplete="street-address" required placeholder="1675 Lake Shore Blvd E, Toronto, ON" />
+          <Field label="City" name="city" autoComplete="address-level2" required placeholder="Toronto" />
           <SelectField label="Type" name="type" required>
             <option value="">Select…</option>
             <option value="beach">Beach / sand</option>
             <option value="grass">Grass / outdoor</option>
             <option value="indoor">Indoor</option>
           </SelectField>
-          <Field label="Website or social link" name="website" placeholder="https://…" />
+          <Field label="Website or social link" name="website" type="url" autoComplete="url" placeholder="https://…" />
         </Section>
 
         <Section title="Schedule">
@@ -90,7 +90,7 @@ export default function AddYourGamePage() {
             required
             placeholder="e.g. Every Saturday 10am–2pm, all levels welcome. Drop-in $5."
           />
-          <Field label="Registration / contact link" name="contact_link" placeholder="https://…" />
+          <Field label="Registration / contact link" name="contact_link" type="url" autoComplete="url" placeholder="https://…" />
         </Section>
 
         {error && (
@@ -118,17 +118,24 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   )
 }
 
-function Field({ label, name, type = 'text', required = false, placeholder }: {
-  label: string; name: string; type?: string; required?: boolean; placeholder?: string
+function Field({ label, name, type = 'text', autoComplete, required = false, placeholder }: {
+  label: string; name: string; type?: 'text' | 'email' | 'url'; autoComplete?: string; required?: boolean; placeholder?: string
 }) {
+  function normalizeUrl(event: React.FocusEvent<HTMLInputElement>) {
+    const value = event.currentTarget.value.trim()
+    if (!value) return
+    event.currentTarget.value = /^[a-zA-Z][a-zA-Z\d+.-]*:/.test(value) ? value : `https://${value}`
+  }
+
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={name} className="text-sm font-medium">
         {label}{required && <span className="text-primary ml-0.5">*</span>}
       </label>
       <input
-        id={name} name={name} type={type} required={required} placeholder={placeholder}
-        className="rounded-lg border border-border bg-muted px-3 py-2 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring transition-shadow"
+        id={name} name={name} type={type} autoComplete={autoComplete} required={required} placeholder={placeholder}
+        onBlur={type === 'url' ? normalizeUrl : undefined}
+        className="min-h-11 rounded-lg border border-border bg-muted px-3 py-2 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring transition-shadow"
       />
     </div>
   )
@@ -144,7 +151,7 @@ function SelectField({ label, name, required = false, children }: {
       </label>
       <select
         id={name} name={name} required={required}
-        className="rounded-lg border border-border bg-muted px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring transition-shadow"
+        className="min-h-11 rounded-lg border border-border bg-muted px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring transition-shadow"
       >
         {children}
       </select>

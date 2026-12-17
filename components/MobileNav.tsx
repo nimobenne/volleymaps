@@ -8,7 +8,7 @@ import { Map, CirclePlus, Mail, List, LucideIcon } from 'lucide-react'
 const ITEMS: { href: string; label: string; Icon: LucideIcon }[] = [
   { href: '/', label: 'Map', Icon: Map },
   { href: '/venues', label: 'Venues', Icon: List },
-  { href: '/add-your-game', label: 'Add game', Icon: CirclePlus },
+  { href: '/add-your-game', label: 'Add your game', Icon: CirclePlus },
   { href: '/contact', label: 'Contact', Icon: Mail },
 ]
 

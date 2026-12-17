@@ -2,7 +2,7 @@
 
 import { useId, useState } from 'react'
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react'
-import { Waves, Trees, Building2, SlidersHorizontal, LayoutGrid, LucideIcon } from 'lucide-react'
+import { Waves, Trees, Building2, LayoutGrid, LucideIcon } from 'lucide-react'
 import type { TypeFilter, SkillFilter, DayFilter, CostFilter } from '@/types'
 
 interface FiltersProps {
@@ -66,8 +66,8 @@ function PillRow<T extends string>({ label, options, active, onSelect, pillSize 
               key={value}
               onClick={() => onSelect(value)}
               aria-pressed={on}
-              className={`relative flex items-center gap-1.5 whitespace-nowrap rounded-full font-semibold transition-colors duration-150 ${
-                pillSize === 'md' ? 'min-h-[36px] min-w-[36px] px-2.5 py-1.5 text-xs md:px-4 md:text-sm' : 'min-h-[30px] px-3 py-1 text-[11px]'
+              className={`relative flex items-center gap-1.5 whitespace-nowrap rounded-full py-1.5 font-semibold transition-colors duration-150 after:absolute after:-inset-y-[7px] after:inset-x-0 after:rounded-full after:content-[""] md:after:inset-y-0 ${
+                pillSize === 'md' ? 'min-h-[36px] min-w-[36px] px-2.5 text-xs md:min-h-[40px] md:min-w-[40px] md:px-4 md:text-sm' : 'min-h-[30px] min-w-[36px] px-3 text-[11px] md:min-h-[40px] md:min-w-[40px]'
               } ${on ? 'text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`}
             >
               {on && (
@@ -97,8 +97,7 @@ export default function Filters({
   typeFilter, onTypeChange, skillFilter, onSkillChange,
   dayFilter, onDayChange, costFilter, onCostChange,
 }: FiltersProps) {
-  // On phones the day + cost + skill rows hide behind one toggle so the map
-  // isn't buried under three rows of pills. Desktop always shows everything.
+  // Day, cost and skill filters stay grouped behind one control on every screen.
   const [moreOpen, setMoreOpen] = useState(false)
   const refinementCount =
     (dayFilter !== 'all' ? 1 : 0) + (skillFilter !== 'all' ? 1 : 0) + (costFilter !== 'all' ? 1 : 0)
@@ -119,12 +118,13 @@ export default function Filters({
           whileTap={{ scale: 0.9 }}
           onClick={() => setMoreOpen(o => !o)}
           aria-expanded={moreOpen}
+          aria-controls="refinement-filters"
           aria-label={`${moreOpen ? 'Hide' : 'Show'} day, cost and skill filters${refinementCount > 0 ? `, ${refinementCount} active` : ''}`}
-          className={`relative flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full md:hidden ${
+          className={`relative flex min-h-[44px] items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold md:min-h-[40px] ${
             moreOpen || refinementCount > 0 ? 'bg-primary text-primary-foreground shadow-[0_0_18px_-2px_oklch(0.82_0.17_75/0.55)]' : 'glass text-muted-foreground'
           }`}
         >
-          <SlidersHorizontal className="h-4 w-4" />
+          <span>Filters</span>
           <AnimatePresence>
             {refinementCount > 0 && (
               <motion.span
@@ -142,15 +142,12 @@ export default function Filters({
         </motion.button>
       </div>
 
-      {/* Desktop: always visible */}
-      <div className="hidden md:block">{refinements}</div>
-
-      {/* Phone: slides open under the type row */}
       <AnimatePresence initial={false}>
         {moreOpen && (
           <motion.div
             key="more"
-            className="w-full overflow-x-auto md:hidden"
+            id="refinement-filters"
+            className="w-full overflow-x-auto md:overflow-visible"
             initial={{ opacity: 0, y: -8, height: 0 }}
             animate={{ opacity: 1, y: 0, height: 'auto' }}
             exit={{ opacity: 0, y: -8, height: 0 }}

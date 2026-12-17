@@ -52,10 +52,10 @@ export default function SiteHeader() {
         })}
       </nav>
 
-      <motion.div whileHover={{ y: -1 }} whileTap={{ scale: 0.95 }}>
+      <motion.div className="hidden md:block" whileHover={{ y: -1 }} whileTap={{ scale: 0.95 }}>
         <Link
           href="/add-your-game"
-          className="relative flex items-center gap-1.5 overflow-hidden rounded-full bg-primary px-4 py-2 text-sm font-bold text-primary-foreground shadow-[0_0_24px_-6px_oklch(0.82_0.17_75/0.7)]"
+          className="relative flex min-h-10 items-center gap-1.5 overflow-hidden rounded-full bg-primary px-4 text-sm font-bold text-primary-foreground shadow-[0_0_24px_-6px_oklch(0.82_0.17_75/0.7)]"
         >
           <span aria-hidden className="sheen absolute inset-0 opacity-60" />
           <Plus className="relative h-4 w-4" strokeWidth={2.75} />

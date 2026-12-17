@@ -170,6 +170,20 @@ export default function HomeClient({ venues, sessions }: HomeClientProps) {
           tick={tick}
         />
 
+        <div
+          role="group"
+          aria-label="Map legend"
+          className="glass absolute bottom-[calc(195px+env(safe-area-inset-bottom,0px))] left-3 z-[5] rounded-xl px-3 py-2 text-[10px] font-medium text-foreground md:bottom-4"
+        >
+          <p className="mb-1 font-display text-xs font-bold uppercase tracking-wide">Map key</p>
+          <div className="flex items-center gap-2.5">
+            <span className="flex items-center gap-1"><i aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ background: 'var(--beach)' }} />Beach</span>
+            <span className="flex items-center gap-1"><i aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ background: 'var(--grass)' }} />Grass</span>
+            <span className="flex items-center gap-1"><i aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ background: 'var(--indoor-soft)' }} />Indoor</span>
+          </div>
+          <p className="mt-1 text-muted-foreground">Cluster rings show the venue mix.</p>
+        </div>
+
         {/* Nothing matches: say so on the map, not only inside a collapsed sheet. */}
         <AnimatePresence>
           {totalCount === 0 && (

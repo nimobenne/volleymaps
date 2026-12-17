@@ -91,7 +91,7 @@ components/
   VenuePopover.tsx         — motion card: spring in/out, drag down to dismiss, type-coloured header, focus moves to Close on open, today's remaining sessions or "next <day>"
   LiveFeed.tsx             — desktop sidebar: skeletons until mounted, "Up next · in N min" card, ended rows dimmed, sticky day headers, "Show on map"
   SessionRow.tsx           — THE session template (LiveFeed + VenuePopover + venue page). Live/soon/ended text is gated by useMounted, because ISR HTML is cached and the clock moved on (that was the React #418 hydration error)
-  Filters.tsx              — glass pill rows with a shared-layout "puck"; refinements slide open on mobile
+  Filters.tsx              — glass pill rows with a shared-layout "puck"; day, cost and skill refinements collapse behind "Filters" on every screen
   SearchBar.tsx            — "/" focuses, Escape clears, one clear button
   SiteHeader.tsx           — logo (hover hop), nav with layoutId highlight, "Add your game" CTA
   MobileNav.tsx            — bottom nav with layoutId indicator
@@ -145,6 +145,8 @@ docs/                      — data-audit-2026-12-14.md (sessions/venues vs sour
 First-party cookieless listing stats are implemented. The admin Stats tab reports sessions, game views, contact clicks and rates, per-game performance, daily counts, channels and top pages. Event writes use optional `EVENTS_DATABASE_URL`; apply `db/schema.sql` before enabling it.
 
 Public SEO includes absolute venue titles capped at 60 characters, one visible H1 on `/brand`, a server-rendered homepage guide with venue links, and venue summaries with the four closest approved venue links. Venue pages show current, upcoming or last-season sessions with matching summaries and SportsEvent data; map, home feed and embed keep in-season filtering.
+
+The homepage map has a type legend, 44px phone hit areas for map controls and filter chips, and day, cost and skill filters hidden behind "Filters" on every screen. The add-game form uses autocomplete tokens, URL input types with scheme normalization, and 44px phone fields; the desktop header and phone navigation each use one "Add your game" action.
 
 Public repo `nimobenne/volleymaps` (fresh history since 2026-11-24; old private history archived as `nimobenne/volleymaps-archive`). Never commit secrets or personal data, and name the operator only as "Nimo Benne". The production database is Neon. Public pages use mock data when `DATABASE_URL` is unset. Failed public queries show a Court Lights error state on the homepage and venue pages; embeds return a service-unavailable response. Admin login, newsletter signup and "Add your game" (`submitGame`, 5/hour, issue #5) use in-memory per-IP rate limits. next.config.ts sets nosniff, Referrer-Policy, Permissions-Policy (geolocation self only) on every route and X-Frame-Options DENY on all but /api/embed, which organizers iframe. GitHub Actions runs lint, tests, and build on Node 24.
 
