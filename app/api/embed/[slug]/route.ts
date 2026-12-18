@@ -65,12 +65,12 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ slu
   .stripe { width: 4px; height: 36px; border-radius: 2px; background: ${typeColor}; flex-shrink: 0; }
   .venue-name { font-weight: 700; font-size: 16px; letter-spacing: 0.02em; text-transform: uppercase; }
   .type-tag { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: ${typeColor}; }
-  .day-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: #78716c; margin: 12px 0 6px; }
+  .day-label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: #a8a29e; margin: 12px 0 6px; }
   .session { padding: 6px 0; border-bottom: 1px solid #292524; }
   .session:last-child { border-bottom: none; }
   .session-title { font-weight: 600; font-size: 13px; }
   .session-meta { font-size: 12px; color: #a8a29e; margin-top: 2px; }
-  .footer { margin-top: 16px; padding-top: 12px; border-top: 1px solid #292524; text-align: center; font-size: 11px; color: #57534e; }
+  .footer { margin-top: 16px; padding-top: 12px; border-top: 1px solid #292524; text-align: center; font-size: 11px; color: #a8a29e; }
   .footer a { color: #d97706; text-decoration: none; }
 </style>
 </head>

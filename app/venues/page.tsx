@@ -8,6 +8,7 @@ import { getApprovedVenuesAndSessions, PublicDataError } from '@/lib/data'
 import { getVenueColor } from '@/lib/utils'
 import { DAY_NAMES } from '@/lib/sessions'
 import { SITE_URL } from '@/lib/site'
+import { serializeJsonLd } from '@/lib/json-ld'
 
 export const revalidate = 3600
 
@@ -50,7 +51,7 @@ export default async function VenuesPage() {
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemList) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(itemList) }} />
       <section className="relative overflow-hidden border-b border-border grain">
         <div aria-hidden className="absolute inset-0 floodlight" />
         <div aria-hidden className="absolute inset-0 court-lines" />

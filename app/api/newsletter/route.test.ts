@@ -50,6 +50,13 @@ describe('POST /api/newsletter', () => {
     expect(res.status).toBe(400)
   })
 
+  it('rejects an oversized email before running the email pattern', async () => {
+    const { POST } = await import('./route')
+    const res = await POST(postReq({ email: `${'a'.repeat(32_768)}@example.com` }))
+    expect(res.status).toBe(400)
+    expect(upsertArgs).toEqual([])
+  })
+
   it('accepts a valid email, normalizes it, and upserts on the email column', async () => {
     resultQueue = [{ error: null }]
     const { POST } = await import('./route')

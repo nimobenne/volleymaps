@@ -41,7 +41,7 @@ export default function ContactPage() {
           <h2 className="font-display font-bold text-xl uppercase tracking-wide mb-1">Stay in the loop</h2>
           <p className="text-sm text-muted-foreground leading-relaxed">
             New venues, session updates, and weekly picks of what&apos;s on in Toronto.
-            No spam, unsubscribe any time.
+            No spam. Email us any time to remove your address.
           </p>
         </div>
         <NewsletterSignup />

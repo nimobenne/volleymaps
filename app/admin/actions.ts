@@ -6,7 +6,8 @@ import { headers } from 'next/headers'
 import { dbResult } from '@/lib/db'
 import { safeHttpUrl } from '@/lib/safe-url'
 import { createAdminSession, destroyAdminSession, isAdminAuthenticated, safeEqual } from '@/lib/admin-session'
-import { getClientIp, isRateLimited } from '@/lib/rate-limit'
+import { getClientIp } from '@/lib/rate-limit'
+import { isAdminLoginRateLimited } from '@/lib/admin-rate-limit'
 import { coordsError } from '@/lib/coords'
 
 function toSlug(name: string) {
@@ -15,7 +16,7 @@ function toSlug(name: string) {
 
 export async function loginAction(formData: FormData) {
   const ip = getClientIp(await headers())
-  if (isRateLimited(`admin-login:${ip}`, 5, 15 * 60 * 1000)) {
+  if (await isAdminLoginRateLimited(ip)) {
     return { error: 'Wrong password' }
   }
 

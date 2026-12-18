@@ -308,13 +308,13 @@ function SubmissionCard({ submission: s }: { submission: Submission }) {
             <FormField label="Lng *" name="lng" placeholder="-79.3832" required />
             <FormField label="Website" name="website" defaultValue={s.website} />
             <div className="flex flex-col gap-1">
-              <label className="text-xs text-muted-foreground">Type</label>
+              <label className="flex flex-col gap-1 text-xs text-muted-foreground">Type
               <select name="type" defaultValue={s.type}
                 className="rounded-lg border border-border bg-muted px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring">
                 <option value="beach">Beach</option>
                 <option value="grass">Grass</option>
                 <option value="indoor">Indoor</option>
-              </select>
+              </select></label>
             </div>
           </div>
 
@@ -385,13 +385,13 @@ function VenuesTab({ venues, sessions }: { venues: Venue[]; sessions: GameSessio
           <FormField label="Lng" name="lng" placeholder="-79.3832" required />
           <FormField label="Website" name="website" />
           <div className="flex flex-col gap-1">
-            <label className="text-xs text-muted-foreground">Type</label>
+            <label className="flex flex-col gap-1 text-xs text-muted-foreground">Type
             <select name="type" defaultValue="beach"
               className="rounded-lg border border-border bg-muted px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring">
               <option value="beach">Beach</option>
               <option value="grass">Grass</option>
               <option value="indoor">Indoor</option>
-            </select>
+            </select></label>
           </div>
         </div>
 
@@ -409,21 +409,21 @@ function VenuesTab({ venues, sessions }: { venues: Venue[]; sessions: GameSessio
               <FormField label="Session title" name="session_title" placeholder="Saturday Open Play" />
             </div>
             <div className="flex flex-col gap-1">
-              <label className="text-xs text-muted-foreground">Day of week</label>
+              <label className="flex flex-col gap-1 text-xs text-muted-foreground">Day of week
               <select name="day_of_week" defaultValue="6"
                 className="rounded-lg border border-border bg-muted px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring">
                 {DAY_OPTIONS.map((d, i) => <option key={i} value={i}>{d}</option>)}
-              </select>
+              </select></label>
             </div>
             <div className="flex flex-col gap-1">
-              <label className="text-xs text-muted-foreground">Skill level</label>
+              <label className="flex flex-col gap-1 text-xs text-muted-foreground">Skill level
               <select name="skill_level" defaultValue="all"
                 className="rounded-lg border border-border bg-muted px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring">
                 <option value="all">All levels</option>
                 <option value="beginner">Beginner</option>
                 <option value="intermediate">Intermediate</option>
                 <option value="competitive">Competitive</option>
-              </select>
+              </select></label>
             </div>
             <FormField label="Start time" name="start_time" type="time" />
             <FormField label="End time" name="end_time" type="time" />
@@ -523,13 +523,13 @@ function VenueRow({ venue: v, sessions }: { venue: Venue; sessions: GameSession[
               </a>
               <FormField label="Website" name="website" defaultValue={v.website} />
               <div className="flex flex-col gap-1">
-                <label className="text-xs text-muted-foreground">Type</label>
+                <label className="flex flex-col gap-1 text-xs text-muted-foreground">Type
                 <select name="type" defaultValue={v.type}
                   className="rounded-lg border border-border bg-muted px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring">
                   <option value="beach">Beach</option>
                   <option value="grass">Grass</option>
                   <option value="indoor">Indoor</option>
-                </select>
+                </select></label>
               </div>
             </div>
 
@@ -631,25 +631,25 @@ function SessionForm({
         </div>
 
         <div className="flex flex-col gap-1">
-          <label className="text-xs text-muted-foreground">Skill level</label>
+          <label className="flex flex-col gap-1 text-xs text-muted-foreground">Skill level
           <select name="skill_level" defaultValue={session?.skill_level ?? 'all'}
             className="rounded-lg border border-border bg-muted px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring">
             <option value="all">All levels</option>
             <option value="beginner">Beginner</option>
             <option value="intermediate">Intermediate</option>
             <option value="competitive">Competitive</option>
-          </select>
+          </select></label>
         </div>
 
         <div className="flex flex-col gap-1">
-          <label className="text-xs text-muted-foreground">Cost type</label>
+          <label className="flex flex-col gap-1 text-xs text-muted-foreground">Cost type
           <select name="cost_type" defaultValue={session?.cost_type ?? 'unknown'}
             className="rounded-lg border border-border bg-muted px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring">
             <option value="unknown">Unknown</option>
             <option value="free">Free</option>
             <option value="paid">Paid / drop-in</option>
             <option value="registration">Registration</option>
-          </select>
+          </select></label>
         </div>
 
         <FormField label="Start time" name="start_time" type="time" defaultValue={session?.start_time} required />
@@ -662,11 +662,11 @@ function SessionForm({
 
         {recurring ? (
           <div className="flex flex-col gap-1">
-            <label className="text-xs text-muted-foreground">Day of week</label>
+            <label className="flex flex-col gap-1 text-xs text-muted-foreground">Day of week
             <select name="day_of_week" defaultValue={String(session?.day_of_week ?? 6)}
               className="rounded-lg border border-border bg-muted px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring">
               {DAY_OPTIONS.map((d, i) => <option key={i} value={i}>{d}</option>)}
-            </select>
+            </select></label>
           </div>
         ) : (
           <FormField label="Specific date" name="specific_date" type="date" defaultValue={session?.specific_date} />

@@ -104,6 +104,9 @@ export default function AddYourGamePage() {
         >
           {loading ? 'Submitting…' : 'Submit for review'}
         </button>
+        <p className="-mt-4 text-center text-xs text-muted-foreground">
+          We store submissions for review for up to 12 months. Email <a href="mailto:nimobenne@gmail.com" className="underline">us</a> to request removal.
+        </p>
       </form>
     </div>
   )

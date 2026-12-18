@@ -59,6 +59,12 @@ CREATE TABLE IF NOT EXISTS newsletter_subscribers (
   created_at timestamptz DEFAULT now()
 );
 
+CREATE TABLE IF NOT EXISTS admin_login_attempts (
+  ip_hash text PRIMARY KEY,
+  window_started_at timestamptz NOT NULL DEFAULT now(),
+  attempts integer NOT NULL DEFAULT 0 CHECK (attempts >= 0)
+);
+
 CREATE TABLE IF NOT EXISTS rsvps (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   session_id uuid NOT NULL REFERENCES game_sessions(id) ON DELETE CASCADE,

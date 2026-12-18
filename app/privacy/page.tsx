@@ -19,7 +19,7 @@ export default function PrivacyPage() {
 
       <div className="h-1 w-10 rounded-full mb-4" style={{ backgroundColor: 'oklch(0.82 0.17 75)' }} />
       <h1 className="font-display font-bold text-3xl uppercase tracking-wide mb-2">Privacy Policy</h1>
-      <p className="text-sm text-muted-foreground mb-8">Last updated: July 2026</p>
+      <p className="text-sm text-muted-foreground mb-8">Last updated: December 2026</p>
 
       <div className="prose prose-sm prose-invert max-w-none flex flex-col gap-6 text-sm leading-relaxed text-foreground/90">
 
@@ -30,25 +30,27 @@ export default function PrivacyPage() {
 
         <section className="flex flex-col gap-2">
           <h2 className="font-display font-bold text-lg uppercase tracking-wide text-foreground">What we collect</h2>
-          <p>We only collect personal information when you voluntarily submit a venue or session through the <strong>Add Your Game</strong> form. This includes:</p>
+          <p>We collect personal information when you submit a venue or session through the <strong>Add Your Game</strong> form, or when you sign up for the newsletter. This includes:</p>
           <ul className="list-disc list-inside flex flex-col gap-1 pl-2">
             <li>Your name</li>
             <li>Your email address</li>
             <li>Venue details you provide (location name, address, schedule)</li>
+            <li>Your email address if you sign up for the newsletter</li>
           </ul>
-          <p>We do not collect personal information from people who simply browse the map. We use no tracking pixels or advertising cookies. We use first-party, cookieless counts of page and game views, contact clicks, and directions clicks. These counts do not include IP addresses, and the random per-tab identifier is not tied to a person. We also use Vercel Web Analytics for aggregate traffic numbers; it does not use cookies or identify individual visitors.</p>
-          <p>If you tap &quot;Going&quot; on a session, your browser generates a random anonymous token (not linked to your name, email, or any other identifying information) to power the going-count. This token and its associated record are automatically deleted after 24 hours.</p>
+          <p>We do not collect personal information from people who simply browse the map. We use no tracking pixels or advertising cookies. We use first-party, cookieless counts of page and game views, contact clicks, and directions clicks. These counts do not include IP addresses, and the random per-tab identifier is not tied to a person. We also use Vercel Web Analytics for aggregate traffic numbers; it does not use cookies or identify individual visitors. The map loads tiles from Carto, which receives your IP address and tile requests needed to display the map. See <a href="https://carto.com/privacy/" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Carto&apos;s privacy policy</a>.</p>
+          <p>If you tap &quot;Going&quot; on a session, your browser generates a random token not linked to your name or email. The count excludes records older than 24 hours. Old records for that session are physically deleted when someone later submits another RSVP for it.</p>
         </section>
 
         <section className="flex flex-col gap-2">
           <h2 className="font-display font-bold text-lg uppercase tracking-wide text-foreground">Why we collect it</h2>
-          <p>Your name and email are used solely to review your submission and follow up if we have questions. Your email will not be used for marketing or shared with third parties.</p>
+          <p>Your name and email are used to review your submission and follow up if we have questions. If you sign up for the newsletter, your email is used to send weekly updates. We do not sell or share these email addresses for marketing.</p>
         </section>
 
         <section className="flex flex-col gap-2">
           <h2 className="font-display font-bold text-lg uppercase tracking-wide text-foreground">How we store it</h2>
           <p>Submission data is stored in a Neon PostgreSQL database hosted on servers in the United States. Neon acts as a data processor on our behalf and does not access your data for its own purposes. See <a href="https://neon.com/privacy-policy" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Neon&apos;s Privacy Policy</a> for details.</p>
           <p>We retain submission records for a maximum of 12 months from the date of submission, after which personal data is deleted.</p>
+          <p>Newsletter addresses remain stored until you ask us to remove them. To request deletion of a submission or newsletter address, email <a href="mailto:nimobenne@gmail.com" className="text-primary hover:underline">nimobenne@gmail.com</a>.</p>
         </section>
 
         <section className="flex flex-col gap-2">

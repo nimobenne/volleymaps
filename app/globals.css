@@ -245,6 +245,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .animate-ping { animation: none !important; }
   .vm-marker .vm-body,
   .vm-cluster { animation: none; }
   .vm-marker .vm-pulse,

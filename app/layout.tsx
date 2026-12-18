@@ -7,6 +7,7 @@ import Track from './Track'
 import SiteHeader from '@/components/SiteHeader'
 import MotionProvider from '@/components/MotionProvider'
 import { SITE_URL } from '@/lib/site'
+import { serializeJsonLd } from '@/lib/json-ld'
 
 const barlowCondensed = Barlow_Condensed({
   variable: '--font-barlow-condensed',
@@ -79,7 +80,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en-CA" className={`${barlowCondensed.variable} ${dmSans.variable}`}>
       <body className="flex min-h-dvh flex-col bg-background text-foreground antialiased">
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(siteJsonLd) }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(siteJsonLd) }} />
         <a
           href="#main"
           className="sr-only z-50 rounded-full bg-primary px-4 py-2 font-semibold text-primary-foreground focus:not-sr-only focus:fixed focus:left-3 focus:top-3"
@@ -96,7 +97,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           {/* Mobile bottom nav — footer links are hidden on mobile */}
           <MobileNav />
 
-          <footer className="hidden h-10 shrink-0 items-center justify-center gap-4 border-t border-border bg-card px-4 text-xs text-muted-foreground md:flex">
+          <footer className="hidden h-10 shrink-0 items-center justify-center gap-4 border-t border-border bg-card px-4 text-xs text-foreground/80 md:flex">
             <span>Toronto volleyball, all in one place.</span>
             {[
               ['/venues', 'All venues'],

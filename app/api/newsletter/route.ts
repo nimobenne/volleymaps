@@ -4,6 +4,13 @@ import { getClientIp, isRateLimited } from '@/lib/rate-limit'
 
 const RATE_LIMIT_MAX = 5
 const RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000
+const MAX_EMAIL_LENGTH = 254
+
+export function isValidNewsletterEmail(email: string): boolean {
+  if (email.length > MAX_EMAIL_LENGTH) return false
+  const normalized = email.toLowerCase().trim()
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)
+}
 
 export async function POST(req: NextRequest) {
   if (isRateLimited(`newsletter:${getClientIp(req.headers)}`, RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_MS)) {
@@ -20,11 +27,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Invalid email' }, { status: 400 })
   }
 
-  const normalized = email.toLowerCase().trim()
-  const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-  if (!normalized || !emailRe.test(normalized)) {
+  if (!isValidNewsletterEmail(email)) {
     return NextResponse.json({ error: 'Invalid email' }, { status: 400 })
   }
+  const normalized = email.toLowerCase().trim()
 
   const { error } = await dbResult(
     'INSERT INTO newsletter_subscribers (email) VALUES ($1) ON CONFLICT (email) DO NOTHING',

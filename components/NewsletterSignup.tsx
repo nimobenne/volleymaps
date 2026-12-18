@@ -39,7 +39,9 @@ export default function NewsletterSignup({ compact = false }: { compact?: boolea
         </div>
       )}
       <form onSubmit={handleSubmit} className="flex gap-2">
+        <label htmlFor="newsletter-email" className="sr-only">Email address</label>
         <input
+          id="newsletter-email"
           type="email"
           required
           value={email}
@@ -55,6 +57,9 @@ export default function NewsletterSignup({ compact = false }: { compact?: boolea
           {status === 'loading' ? '…' : 'Join'}
         </button>
       </form>
+      <p className="text-xs text-muted-foreground">
+        We store your email for the newsletter. Email <a href="mailto:nimobenne@gmail.com" className="underline">us</a> to remove it.
+      </p>
       {status === 'error' && (
         <p className="text-xs text-destructive">Something went wrong. Try again.</p>
       )}

@@ -17,6 +17,7 @@ import { buildVenueTitle } from '@/lib/seo-title'
 import { buildVenueMetaDescription, buildVenueSummary, getNearestVenues } from '@/lib/venue-content'
 import { formatVenueDate, splitVenueSessions, venueSessionStartDate, venueSessionState } from '@/lib/venue-sessions'
 import DirectionsLink from '@/components/VenueDirectionsLink'
+import { serializeJsonLd } from '@/lib/json-ld'
 
 export const revalidate = 3600
 
@@ -184,7 +185,7 @@ export default async function VenuePage({ params }: PageProps) {
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
 
       {/* Hero */}
       <section className="relative overflow-hidden border-b border-border grain">

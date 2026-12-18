@@ -13,6 +13,14 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // Keep the schedule embed frameable by organizers.
+        source: "/((?!api/embed).*)",
+        headers: [{
+          key: "Content-Security-Policy",
+          value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'",
+        }],
+      },
+      {
         // Everything except /api/embed, which organizers iframe on their own sites
         source: "/((?!api/embed).*)",
         headers: [{ key: "X-Frame-Options", value: "DENY" }],
