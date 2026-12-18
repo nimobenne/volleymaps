@@ -140,6 +140,18 @@ docs/                      — data-audit-2026-12-14.md (sessions/venues vs sour
 - WCAG AA: muted-foreground at oklch(0.65 0.020 70), focus-visible rings everywhere, 44px touch targets on mobile controls
 </CONTEXT>
 
+## Check and vital flows
+
+`npm run check` — lint + `tsc --noEmit` + `npm test`
+
+Run it before every deploy.
+
+1. Home map and venue pages render with data and JSON-LD.
+2. Organizer submission saves a pending row.
+3. /admin login gate (wrong password rejected, rate limited) and approve works.
+4. RSVP and newsletter POSTs succeed.
+5. /api/t and /api/admin/summary respond (summary 401 without key).
+
 <STATUS>
 ## Current status
 
