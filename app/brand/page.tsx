@@ -247,7 +247,7 @@ export default function BrandPage() {
                 <a
                   href={`/brand/${file}`}
                   download
-                  className="group block overflow-hidden rounded-2xl border border-border bg-card transition-all hover:-translate-y-0.5 hover:border-white/15"
+                  className="group block overflow-hidden rounded-2xl border border-border bg-card transition-[transform,border-color] hover:-translate-y-0.5 hover:border-white/15"
                 >
                   <div className={`relative grid aspect-[4/3] place-items-center overflow-hidden p-6 ${bg === 'light' ? 'bg-[#F3EEE6]' : 'bg-[oklch(0.15_0.008_65)]'}`}>
                     {bg === 'dark' && <div aria-hidden className="absolute inset-0 court-lines" />}
