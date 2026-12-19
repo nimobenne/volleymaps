@@ -56,9 +56,6 @@ export default async function VenuesPage() {
         <div aria-hidden className="absolute inset-0 floodlight" />
         <div aria-hidden className="absolute inset-0 court-lines" />
         <div className="relative mx-auto max-w-5xl px-4 pb-10 pt-12 md:pb-14 md:pt-16">
-          <Reveal>
-            <p className="text-xs font-bold uppercase tracking-[0.22em] text-primary">Toronto · {venues.length} venues</p>
-          </Reveal>
           <Reveal delay={0.06}>
             <h1 className="mt-2 font-display text-5xl font-extrabold uppercase italic leading-[0.9] tracking-wide md:text-7xl">
               Every court<br />in the city
@@ -66,7 +63,7 @@ export default async function VenuesPage() {
           </Reveal>
           <Reveal delay={0.12}>
             <p className="mt-4 max-w-lg text-sm text-muted-foreground md:text-base">
-              Indoor drop-ins, beach courts and park pickup, all in one list. Tap a venue for its weekly schedule, prices and directions.
+              Browse {venues.length} Toronto venues for indoor drop-ins, beach courts and park pickup. Tap a venue for its weekly schedule, prices and directions.
             </p>
           </Reveal>
         </div>
@@ -97,21 +94,21 @@ export default async function VenuesPage() {
                     <Reveal as="li" key={v.id} delay={Math.min(i, 8) * 0.03}>
                       <Link
                         href={`/venues/${v.slug}`}
-                        className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card p-4 transition-all duration-300 hover:-translate-y-0.5 hover:border-white/15 hover:shadow-[0_18px_40px_-20px_rgb(0_0_0/0.9)]"
+                        className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card p-4 transition-[transform,border-color,box-shadow] duration-300 hover:-translate-y-0.5 hover:border-white/15 hover:shadow-[0_18px_40px_-20px_rgb(0_0_0/0.9)]"
                       >
                         <span aria-hidden className="absolute inset-x-0 top-0 h-0.5 origin-left scale-x-0 transition-transform duration-300 group-hover:scale-x-100" style={{ backgroundColor: color }} />
                         <span className="flex items-start justify-between gap-3">
                           <span className="font-display text-lg font-bold uppercase italic leading-tight tracking-wide">{v.name}</span>
-                          <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground transition-all group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-primary" />
+                          <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground transition-[color,transform] group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-primary" />
                         </span>
                         <span className="mt-1 truncate text-xs text-muted-foreground">{v.address}</span>
                         <span className="mt-auto flex flex-wrap items-center gap-1 pt-3">
                           {days.length > 0 ? days.map(d => (
-                            <span key={d} className="rounded-md bg-white/[0.05] px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{d}</span>
+                            <span key={d} className="whitespace-nowrap rounded-md bg-white/[0.05] px-1.5 py-0.5 text-xs font-bold uppercase text-muted-foreground">{d}</span>
                           )) : (
-                            <span className="text-[11px] text-muted-foreground/70">No sessions listed right now</span>
+                            <span className="text-xs text-muted-foreground/70">No sessions listed right now</span>
                           )}
-                          {free && <span className="rounded-md bg-live/12 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-live">Free</span>}
+                          {free && <span className="whitespace-nowrap rounded-md bg-live/12 px-1.5 py-0.5 text-xs font-bold uppercase text-live">Free</span>}
                         </span>
                       </Link>
                     </Reveal>

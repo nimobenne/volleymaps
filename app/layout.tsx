@@ -97,7 +97,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           {/* Mobile bottom nav — footer links are hidden on mobile */}
           <MobileNav />
 
-          <footer className="hidden h-10 shrink-0 items-center justify-center gap-4 border-t border-border bg-card px-4 text-xs text-foreground/80 md:flex">
+          <footer className="hidden h-11 shrink-0 items-center justify-center gap-4 border-t border-border bg-card px-4 text-xs text-foreground/80 md:flex">
             <span>Toronto volleyball, all in one place.</span>
             {[
               ['/venues', 'All venues'],
@@ -108,11 +108,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             ].map(([href, label]) => (
               <span key={href} className="flex items-center gap-4">
                 <span className="text-border">·</span>
-                <Link href={href} className="transition-colors hover:text-foreground">{label}</Link>
+                <Link href={href} className="inline-flex min-h-11 items-center transition-colors hover:text-foreground">{label}</Link>
               </span>
             ))}
             <span className="text-border">·</span>
-            <a href="https://github.com/nimobenne/volleymaps" target="_blank" rel="noopener noreferrer" className="transition-colors hover:text-foreground">
+            <a href="https://github.com/nimobenne/volleymaps" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center transition-colors hover:text-foreground">
               Source on GitHub
             </a>
           </footer>

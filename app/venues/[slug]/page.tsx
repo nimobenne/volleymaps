@@ -208,7 +208,7 @@ export default async function VenuePage({ params }: PageProps) {
           </Reveal>
           <Reveal delay={0.05}>
             <span
-              className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold uppercase tracking-widest"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-bold uppercase"
               style={{ color: venueColor, borderColor: `color-mix(in oklch, ${venueColor} 40%, transparent)`, backgroundColor: `color-mix(in oklch, ${venueColor} 12%, transparent)` }}
             >
               <TypeIcon className="h-3.5 w-3.5" /> {typeLabel}
@@ -244,7 +244,7 @@ export default async function VenuePage({ params }: PageProps) {
           {facts.map(({ Icon, label, value }, i) => (
             <Reveal key={label} delay={0.05 * i} className="rounded-2xl border border-border bg-card p-3 md:p-4">
               <Icon className="mb-2 h-4 w-4 text-primary" aria-hidden />
-              <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">{label}</p>
+              <p className="text-xs font-bold text-muted-foreground">{label}</p>
               <p className="mt-0.5 font-display text-base font-bold uppercase italic leading-tight md:text-lg">{value}</p>
             </Reveal>
           ))}
@@ -254,7 +254,7 @@ export default async function VenuePage({ params }: PageProps) {
           <p className="text-sm leading-7 text-muted-foreground">
             {summary}{' '}
             {organiserLink && (
-              <a href={organiserLink.href} target="_blank" rel="noopener noreferrer" className="font-semibold text-primary hover:underline">
+              <a href={organiserLink.href} target="_blank" rel="noopener noreferrer" className="inline-tap-target font-semibold text-primary hover:underline">
                 {organiserLink.label}
               </a>
             )}
@@ -268,7 +268,7 @@ export default async function VenuePage({ params }: PageProps) {
               <div className="flex flex-col gap-3">
                 {byDay.map(({ day, sessions: daySessions }, i) => (
                   <Reveal key={day} delay={Math.min(i, 6) * 0.04} className="rounded-2xl border border-border bg-card px-4 pb-1 pt-3">
-                    <h3 className="mb-1 flex items-center gap-2 font-display text-sm font-bold uppercase italic tracking-[0.14em] text-muted-foreground">
+                    <h3 className="mb-1 flex items-center gap-2 font-display text-sm font-bold text-muted-foreground">
                       <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: venueColor }} />{day}
                     </h3>
                     {daySessions.map(s => <SessionRow key={s.id} session={s} venue={venue} showVenueName={false} />)}
@@ -348,7 +348,7 @@ export default async function VenuePage({ params }: PageProps) {
           </section>
         )}
 
-        <Reveal className="mt-12 rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/10 to-transparent p-5">
+        <Reveal className="mt-12 rounded-2xl border border-border bg-card p-5">
           <p className="font-display text-lg font-extrabold uppercase italic tracking-wide">Run games here?</p>
           <p className="mt-1 text-sm text-muted-foreground">Times changed or something missing? Tell us and we&apos;ll fix the listing.</p>
           <Link href="/add-your-game" className="mt-3 inline-flex items-center gap-1.5 text-sm font-bold text-primary hover:underline">

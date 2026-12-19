@@ -35,11 +35,11 @@ export default function AddYourGamePage() {
     return (
       <div className="max-w-lg mx-auto px-4 py-20 flex flex-col items-center text-center">
         <CheckCircle className="h-12 w-12 text-primary mb-4" />
-        <h1 className="font-display font-bold text-2xl uppercase tracking-wide mb-2">Request received!</h1>
+        <h1 className="font-display font-bold text-2xl mb-2">Request received</h1>
         <p className="text-muted-foreground text-sm mb-6">
           We&apos;ll review your submission and add it to the map within a few days.
         </p>
-        <Link href="/" className="text-sm font-semibold text-primary hover:underline">
+        <Link href="/" className="inline-tap-target text-sm font-semibold text-primary hover:underline">
           ← Back to map
         </Link>
       </div>
@@ -56,7 +56,7 @@ export default function AddYourGamePage() {
       </Link>
 
       <div className="h-1 w-10 rounded-full mb-4" style={{ backgroundColor: 'oklch(0.82 0.17 75)' }} />
-      <h1 className="font-display font-bold text-3xl uppercase tracking-wide mb-1">Add your game</h1>
+      <h1 className="font-display font-bold text-3xl mb-1">Add your game</h1>
       <p className="text-sm text-muted-foreground mb-8 leading-relaxed">
         Running a pickup session or drop-in? Get listed on VolleyMaps for free.
         We review all submissions before publishing.
@@ -100,7 +100,7 @@ export default function AddYourGamePage() {
         <button
           type="submit"
           disabled={loading}
-          className="bg-primary text-primary-foreground font-bold uppercase tracking-wide font-display text-base rounded-full py-3 hover:opacity-90 active:scale-95 transition-all disabled:opacity-50"
+          className="bg-primary text-primary-foreground font-bold uppercase tracking-wide font-display text-base rounded-full py-3 hover:opacity-90 active:scale-95 transition-[opacity,transform] disabled:opacity-50"
         >
           {loading ? 'Submitting…' : 'Submit for review'}
         </button>

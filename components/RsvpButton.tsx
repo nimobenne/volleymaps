@@ -149,7 +149,7 @@ export default function RsvpButton({ sessionId }: RsvpButtonProps) {
             </span>
           ))}
           {overflow > 0 && (
-            <span className="flex items-center justify-center h-5 min-w-[20px] px-1 rounded-full border-2 border-background bg-muted text-[9px] font-bold text-muted-foreground">
+            <span className="flex h-5 min-w-[20px] items-center justify-center whitespace-nowrap rounded-full border-2 border-background bg-muted px-1 text-xs font-bold text-muted-foreground">
               +{overflow}
             </span>
           )}
@@ -160,7 +160,7 @@ export default function RsvpButton({ sessionId }: RsvpButtonProps) {
         disabled={loading}
         aria-pressed={going}
         aria-label={going ? `Cancel RSVP${count > 0 ? `, ${count} going` : ''}` : `RSVP going${count > 0 ? `, ${count} already going` : ''}`}
-        className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 min-h-[28px] rounded-full border transition-all ${
+        className={`inline-flex min-h-11 items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors ${
           going
             ? 'bg-primary/15 text-primary border-primary/40'
             : 'border-border text-muted-foreground hover:text-foreground hover:border-foreground/30'

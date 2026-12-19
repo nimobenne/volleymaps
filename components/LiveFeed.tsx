@@ -112,7 +112,7 @@ export default function LiveFeed({ venues, sessions, filters, userCoords, onClea
           <h2 className="font-display text-2xl font-extrabold uppercase italic leading-none tracking-wide">Today</h2>
           <div className="flex items-center gap-1.5">
             {liveCount > 0 && (
-              <span className="flex items-center gap-1.5 rounded-full border border-live/40 bg-live/12 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-live">
+              <span className="flex items-center gap-1.5 whitespace-nowrap rounded-full border border-live/40 bg-live/12 px-2.5 py-1 text-xs font-bold uppercase text-live">
                 <span className="relative flex h-1.5 w-1.5">
                   <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-live opacity-70" />
                   <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-live" />
@@ -121,7 +121,7 @@ export default function LiveFeed({ venues, sessions, filters, userCoords, onClea
               </span>
             )}
             {soonCount > 0 && (
-              <span className="flex items-center gap-1.5 rounded-full border border-soon/50 bg-soon/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-soon">
+              <span className="flex items-center gap-1.5 whitespace-nowrap rounded-full border border-soon/50 bg-soon/15 px-2.5 py-1 text-xs font-bold uppercase text-soon">
                 <span className="h-1.5 w-1.5 rounded-full bg-soon" />
                 {soonCount} soon
               </span>
@@ -130,7 +130,7 @@ export default function LiveFeed({ venues, sessions, filters, userCoords, onClea
               <button
                 onClick={() => setSortByDistance(d => !d)}
                 aria-pressed={sortByDistance}
-                className={`flex min-h-[30px] items-center gap-1 rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide transition-all ${
+                className={`flex min-h-11 items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-bold uppercase transition-colors ${
                   sortByDistance ? 'border-primary/40 bg-primary/15 text-primary' : 'border-border text-muted-foreground hover:text-foreground'
                 }`}
               >
@@ -167,11 +167,11 @@ export default function LiveFeed({ venues, sessions, filters, userCoords, onClea
                 whileHover={{ y: -2 }}
                 whileTap={{ scale: 0.98 }}
                 onClick={() => onSelectVenue?.(upNext.venue_id)}
-                className="group relative mt-3 w-full overflow-hidden rounded-xl border border-primary/25 bg-gradient-to-br from-primary/15 via-primary/5 to-transparent p-3 text-left"
+                className="group relative mt-3 w-full overflow-hidden rounded-xl border border-border bg-card p-3 text-left"
               >
-                <span aria-hidden className="absolute inset-0 sheen opacity-40" />
+                <span aria-hidden className="absolute inset-0 sheen opacity-0 transition-opacity duration-200 ease-[cubic-bezier(.16,1,.3,1)] group-hover:opacity-40" />
                 <span className="relative flex items-center justify-between gap-2">
-                  <span className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-primary">
+                  <span className="flex items-center gap-1.5 whitespace-nowrap text-xs font-bold uppercase text-primary">
                     <Zap className="h-3 w-3" /> Up next{upNextIn != null && ` · ${formatStartsIn(upNextIn)}`}
                   </span>
                   <CostChip costType={upNext.cost_type} costCents={upNext.cost_cents} costLabel={upNext.cost_label} />
@@ -196,7 +196,7 @@ export default function LiveFeed({ venues, sessions, filters, userCoords, onClea
             {nearest ? (
               upcomingSorted.length > 0 && (
                 <div className="mt-2">
-                  <p className="pb-1 pt-4 text-[10px] font-bold uppercase tracking-widest text-muted-foreground/70">This week · nearest first</p>
+                  <p className="pb-1 pt-4 text-xs font-bold text-muted-foreground/70">This week · nearest first</p>
                   {upcomingSorted.map(s => renderRow(s))}
                 </div>
               )

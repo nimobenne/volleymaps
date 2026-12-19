@@ -29,7 +29,7 @@ export default function ShareButton({ url, text, compact = false }: ShareButtonP
       <button
         onClick={handleCopy}
         aria-label={copied ? 'Link copied' : 'Share this session'}
-        title={copied ? 'Copied!' : 'Share'}
+        title={copied ? 'Copied' : 'Share'}
         className="p-1.5 min-h-[28px] min-w-[28px] inline-flex items-center justify-center rounded text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
       >
         {copied ? <Check className="h-3.5 w-3.5 text-primary" /> : <Share2 className="h-3.5 w-3.5" />}
@@ -43,7 +43,7 @@ export default function ShareButton({ url, text, compact = false }: ShareButtonP
       className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground border border-border rounded-lg px-3 py-1.5 hover:bg-muted transition-colors"
     >
       {copied ? <Check className="h-3.5 w-3.5 text-primary" /> : <Link2 className="h-3.5 w-3.5" />}
-      {copied ? 'Copied!' : 'Share'}
+      {copied ? 'Copied' : 'Share'}
     </button>
   )
 }

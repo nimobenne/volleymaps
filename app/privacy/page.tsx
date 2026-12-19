@@ -18,18 +18,18 @@ export default function PrivacyPage() {
       </Link>
 
       <div className="h-1 w-10 rounded-full mb-4" style={{ backgroundColor: 'oklch(0.82 0.17 75)' }} />
-      <h1 className="font-display font-bold text-3xl uppercase tracking-wide mb-2">Privacy Policy</h1>
+      <h1 className="font-display font-bold text-3xl mb-2">Privacy policy</h1>
       <p className="text-sm text-muted-foreground mb-8">Last updated: December 2026</p>
 
       <div className="prose prose-sm prose-invert max-w-none flex flex-col gap-6 text-sm leading-relaxed text-foreground/90">
 
         <section className="flex flex-col gap-2">
-          <h2 className="font-display font-bold text-lg uppercase tracking-wide text-foreground">Who we are</h2>
+          <h2 className="font-display font-bold text-lg text-foreground">Who we are</h2>
           <p>VolleyMaps is a free, community-run directory of volleyball pickup games and sessions in Toronto, Canada. It is operated by Nimo Benne. Questions? Email <a href="mailto:nimobenne@gmail.com" className="text-primary hover:underline">nimobenne@gmail.com</a>.</p>
         </section>
 
         <section className="flex flex-col gap-2">
-          <h2 className="font-display font-bold text-lg uppercase tracking-wide text-foreground">What we collect</h2>
+          <h2 className="font-display font-bold text-lg text-foreground">What we collect</h2>
           <p>We collect personal information when you submit a venue or session through the <strong>Add Your Game</strong> form, or when you sign up for the newsletter. This includes:</p>
           <ul className="list-disc list-inside flex flex-col gap-1 pl-2">
             <li>Your name</li>
@@ -42,24 +42,24 @@ export default function PrivacyPage() {
         </section>
 
         <section className="flex flex-col gap-2">
-          <h2 className="font-display font-bold text-lg uppercase tracking-wide text-foreground">Why we collect it</h2>
+          <h2 className="font-display font-bold text-lg text-foreground">Why we collect it</h2>
           <p>Your name and email are used to review your submission and follow up if we have questions. If you sign up for the newsletter, your email is used to send weekly updates. We do not sell or share these email addresses for marketing.</p>
         </section>
 
         <section className="flex flex-col gap-2">
-          <h2 className="font-display font-bold text-lg uppercase tracking-wide text-foreground">How we store it</h2>
+          <h2 className="font-display font-bold text-lg text-foreground">How we store it</h2>
           <p>Submission data is stored in a Neon PostgreSQL database hosted on servers in the United States. Neon acts as a data processor on our behalf and does not access your data for its own purposes. See <a href="https://neon.com/privacy-policy" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Neon&apos;s Privacy Policy</a> for details.</p>
           <p>We retain submission records for a maximum of 12 months from the date of submission, after which personal data is deleted.</p>
           <p>Newsletter addresses remain stored until you ask us to remove them. To request deletion of a submission or newsletter address, email <a href="mailto:nimobenne@gmail.com" className="text-primary hover:underline">nimobenne@gmail.com</a>.</p>
         </section>
 
         <section className="flex flex-col gap-2">
-          <h2 className="font-display font-bold text-lg uppercase tracking-wide text-foreground">Cookies</h2>
+          <h2 className="font-display font-bold text-lg text-foreground">Cookies</h2>
           <p>This site sets one cookie: <code className="bg-muted px-1 rounded text-xs">admin_session</code>. It is only set for site administrators after login and is not set for regular visitors. It expires after 30 days.</p>
         </section>
 
         <section className="flex flex-col gap-2">
-          <h2 className="font-display font-bold text-lg uppercase tracking-wide text-foreground">Your rights (PIPEDA)</h2>
+          <h2 className="font-display font-bold text-lg text-foreground">Your rights (PIPEDA)</h2>
           <p>Under Canada&apos;s Personal Information Protection and Electronic Documents Act (PIPEDA), you have the right to:</p>
           <ul className="list-disc list-inside flex flex-col gap-1 pl-2">
             <li>Access the personal information we hold about you</li>
@@ -70,7 +70,7 @@ export default function PrivacyPage() {
         </section>
 
         <section className="flex flex-col gap-2">
-          <h2 className="font-display font-bold text-lg uppercase tracking-wide text-foreground">Changes to this policy</h2>
+          <h2 className="font-display font-bold text-lg text-foreground">Changes to this policy</h2>
           <p>We may update this policy from time to time. The &quot;last updated&quot; date at the top will reflect any changes. Continued use of VolleyMaps constitutes acceptance of the updated policy.</p>
         </section>
 

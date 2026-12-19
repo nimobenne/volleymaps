@@ -20,7 +20,7 @@ export default function ContactPage() {
       </Link>
 
       <div className="h-1 w-10 rounded-full mb-4" style={{ backgroundColor: 'oklch(0.82 0.17 75)' }} />
-      <h1 className="font-display font-bold text-3xl uppercase tracking-wide mb-2">Say hello</h1>
+      <h1 className="font-display font-bold text-3xl mb-2">Say hello</h1>
       <p className="text-sm text-muted-foreground mb-8 leading-relaxed">
         Got a venue to add? Feedback on the app? Just want to talk volleyball?
         Reach out — I read everything.
@@ -28,7 +28,7 @@ export default function ContactPage() {
 
       <a
         href="mailto:nimobenne@gmail.com"
-        className="inline-flex items-center gap-2.5 bg-primary text-primary-foreground font-bold text-sm px-5 py-3 rounded-full hover:opacity-90 active:scale-95 transition-all"
+        className="inline-flex min-h-11 items-center gap-2.5 bg-primary text-primary-foreground font-bold text-sm px-5 py-3 rounded-full hover:opacity-90 active:scale-95 transition-[opacity,transform]"
       >
         <Mail className="h-4 w-4" />
         nimobenne@gmail.com
@@ -38,7 +38,7 @@ export default function ContactPage() {
 
       <div className="flex flex-col gap-4">
         <div>
-          <h2 className="font-display font-bold text-xl uppercase tracking-wide mb-1">Stay in the loop</h2>
+          <h2 className="font-display font-bold text-xl mb-1">Stay in the loop</h2>
           <p className="text-sm text-muted-foreground leading-relaxed">
             New venues, session updates, and weekly picks of what&apos;s on in Toronto.
             No spam. Email us any time to remove your address.

@@ -255,7 +255,7 @@ export default function BrandPage() {
                   </div>
                   <div className="flex items-center justify-between gap-2 p-3">
                     <span className="text-xs font-semibold">{label}</span>
-                    <span className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide text-muted-foreground group-hover:text-primary">
+                    <span className="flex items-center gap-1 text-xs font-bold uppercase tracking-wide text-muted-foreground group-hover:text-primary">
                       SVG <Download className="h-3 w-3" />
                     </span>
                   </div>

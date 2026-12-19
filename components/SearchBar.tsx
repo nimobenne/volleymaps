@@ -69,7 +69,7 @@ export default function SearchBar({ value, onChange }: SearchBarProps) {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               aria-hidden
-              className="absolute right-3 hidden rounded-md border border-white/10 bg-white/5 px-1.5 py-0.5 font-sans text-[10px] font-semibold text-muted-foreground md:block"
+              className="absolute right-3 hidden whitespace-nowrap rounded-md border border-white/10 bg-white/5 px-1.5 py-0.5 font-sans text-xs font-semibold text-muted-foreground md:block"
             >
               /
             </motion.kbd>

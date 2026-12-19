@@ -108,10 +108,10 @@ export default function SessionRow({ session, venue, showVenueName = true, dimme
           {live ? (
             <span className="relative flex h-2 w-2">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-live opacity-70" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-live shadow-[0_0_8px_var(--live)]" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-live" />
             </span>
           ) : soon ? (
-            <span className="block h-2 w-2 rounded-full bg-soon shadow-[0_0_8px_var(--soon)]" />
+            <span className="block h-2 w-2 rounded-full bg-soon" />
           ) : (
             <span className={`block h-2 w-2 rounded-full border ${ended ? 'border-border bg-border' : 'border-muted-foreground/50'}`} />
           )}
@@ -125,15 +125,15 @@ export default function SessionRow({ session, venue, showVenueName = true, dimme
             </span>
             <span className="flex items-center gap-1.5 shrink-0">
               {live && (
-                <span className="text-[10px] font-bold uppercase tracking-wide text-live">On now</span>
+                <span className="text-xs font-bold uppercase text-live">On now</span>
               )}
               {soon && (
-                <span className="text-[10px] font-bold uppercase tracking-wide text-soon">
+                <span className="text-xs font-bold uppercase text-soon">
                   {startsIn != null ? formatStartsIn(startsIn) : 'Soon'}
                 </span>
               )}
               {ended && (
-                <span className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Ended</span>
+                <span className="text-xs font-bold uppercase text-muted-foreground">Ended</span>
               )}
               <CostChip costType={session.cost_type} costCents={session.cost_cents} costLabel={session.cost_label} />
             </span>
@@ -145,13 +145,12 @@ export default function SessionRow({ session, venue, showVenueName = true, dimme
             </span>
             <span className="flex items-center gap-1 shrink-0">
               {session.featured && (
-                <span className="relative overflow-hidden rounded-full border border-primary/30 bg-primary/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-widest text-primary">
-                  <span aria-hidden className="sheen absolute inset-0" />
+                <span className="relative overflow-hidden whitespace-nowrap rounded-full border border-primary/30 bg-primary/15 px-1.5 py-0.5 text-xs font-bold uppercase text-primary">
                   <span className="relative">Featured</span>
                 </span>
               )}
               {isOneTime && (
-                <span className="text-[9px] font-bold uppercase tracking-widest px-1.5 py-0.5 rounded-full bg-indoor/15 text-indoor-soft">
+                <span className="whitespace-nowrap rounded-full bg-indoor/15 px-1.5 py-0.5 text-xs font-bold uppercase text-indoor-soft">
                   One-time
                 </span>
               )}
@@ -228,7 +227,7 @@ export default function SessionRow({ session, venue, showVenueName = true, dimme
                 onClick={() => sendTrackingEvent({ event: 'contact_click', venue_id: venue.id, session_id: session.id })}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded"
+                className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-primary hover:underline transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded"
               >
                 Join / register <ExternalLink className="h-3 w-3" />
               </a>

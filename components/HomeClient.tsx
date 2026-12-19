@@ -20,7 +20,7 @@ function MapLoading() {
     <div className="absolute inset-0 grid place-items-center bg-background grain floodlight" role="status" aria-label="Loading map">
       <div className="flex flex-col items-center gap-4">
         <LogoMark animate="loop" className="h-16 w-16" />
-        <div className="h-1.5 w-10 rounded-full bg-black/40 blur-[2px]" aria-hidden />
+        <div className="h-1.5 w-10 rounded-full bg-black/40" aria-hidden />
         <p className="font-display text-sm font-bold uppercase italic tracking-[0.2em] text-muted-foreground">Loading the courts</p>
       </div>
     </div>

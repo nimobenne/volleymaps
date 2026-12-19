@@ -32,7 +32,6 @@ export default async function HomePage() {
 
       <section className="mx-auto max-w-5xl space-y-8 px-4 pt-12 pb-48 md:py-16" aria-labelledby="toronto-volleyball-heading">
         <div className="max-w-3xl">
-          <p className="text-xs font-bold uppercase tracking-[0.22em] text-primary">Find a court that fits</p>
           <h2 id="toronto-volleyball-heading" className="mt-2 font-display text-3xl font-extrabold uppercase italic tracking-wide md:text-4xl">
             Pickup volleyball across Toronto
           </h2>
@@ -43,7 +42,7 @@ export default async function HomePage() {
 
         <div className="grid gap-8 md:grid-cols-2">
           <div className="space-y-3 text-sm leading-7 text-muted-foreground">
-            <h3 className="font-display text-xl font-bold uppercase italic tracking-wide text-foreground">Choose by court and schedule</h3>
+            <h3 className="font-display text-xl font-bold text-foreground">Choose by court and schedule</h3>
             <p>
               Indoor, beach, and grass games have different seasons, surfaces, and equipment needs. Start with the venue type that suits the game you want. The filters above can narrow the list by day, skill level, and cost when those details are available for a session. Search by venue name or neighbourhood to focus on places you can reach.
             </p>
@@ -52,19 +51,19 @@ export default async function HomePage() {
             </p>
           </div>
           <div className="space-y-3 text-sm leading-7 text-muted-foreground">
-            <h3 className="font-display text-xl font-bold uppercase italic tracking-wide text-foreground">Plan the game you want to play</h3>
+            <h3 className="font-display text-xl font-bold text-foreground">Plan the game you want to play</h3>
             <p>
               Check whether a session is open to all levels or lists a specific skill level. Review the cost information and contact or registration link before attending. If a listing does not include a detail, the venue page leaves it unstated rather than guessing. The map is useful for comparing locations; the venue schedule is the place to confirm the actual game time.
             </p>
             <p>
-              Looking for a familiar court? Browse the venues with the most listed sessions below, or open the full <Link href="/venues" className="font-semibold text-primary hover:underline">Toronto volleyball venue directory</Link>. Each link leads to a page with the information currently held for that place. Organisers can add or update a listing through <Link href="/add-your-game" className="font-semibold text-primary hover:underline">Add your game</Link>.
+              Looking for a familiar court? Browse the venues with the most listed sessions below, or open the full <Link href="/venues" className="inline-tap-target font-semibold text-primary hover:underline">Toronto volleyball venue directory</Link>. Each link leads to a page with the information currently held for that place. Organisers can add or update a listing through <Link href="/add-your-game" className="inline-tap-target font-semibold text-primary hover:underline">Add your game</Link>.
             </p>
           </div>
         </div>
 
         {popularVenues.length > 0 && (
           <div>
-            <h3 className="font-display text-xl font-bold uppercase italic tracking-wide">Popular venues</h3>
+            <h3 className="font-display text-xl font-bold">Popular venues</h3>
             <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
               {popularVenues.map(venue => (
                 <li key={venue.id}>

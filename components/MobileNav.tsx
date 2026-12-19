@@ -28,7 +28,7 @@ export default function MobileNav() {
             key={href}
             href={href}
             aria-current={active ? 'page' : undefined}
-            className={`relative flex min-w-16 flex-col items-center gap-0.5 px-3 py-1 text-[11px] font-semibold transition-colors ${
+            className={`relative flex min-h-11 min-w-16 flex-col items-center gap-0.5 px-3 py-1 text-xs font-semibold transition-colors ${
               active ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
             }`}
           >
@@ -36,7 +36,7 @@ export default function MobileNav() {
               <motion.span
                 layoutId="mobile-nav-active"
                 aria-hidden
-                className="absolute -top-1.5 h-0.5 w-8 rounded-full bg-primary shadow-[0_0_10px_oklch(0.82_0.17_75)]"
+                className="absolute -top-1.5 h-0.5 w-8 rounded-full bg-primary"
                 transition={{ type: 'spring', stiffness: 500, damping: 40 }}
               />
             )}

@@ -22,7 +22,7 @@ export default function CostChip({ costType, costCents, costLabel, className = '
   }
   return (
     <span
-      className={`inline-flex items-center gap-0.5 text-[10px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-full ${className}`}
+      className={`inline-flex items-center gap-0.5 whitespace-nowrap rounded-full px-1.5 py-0.5 text-xs font-bold uppercase ${className}`}
       style={{ color: cfg.color, backgroundColor: cfg.bg }}
     >
       {label}

@@ -69,14 +69,14 @@ export default function VenuePopover({ venue, sessions, onClose }: VenuePopoverP
         <div className="mb-3 flex items-start justify-between gap-3">
           <div className="relative min-w-0">
             <div className="mb-1 flex items-center gap-1.5">
-              <span className="text-[10px] font-bold uppercase tracking-widest" style={{ color: venueColor }}>
+              <span className="text-xs font-bold" style={{ color: venueColor }}>
                 {getVenueLabel(venue.type)}
               </span>
               {isNewVenue(venue) && (
-                <span className="rounded-full bg-primary/20 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-widest text-primary">New</span>
+                <span className="whitespace-nowrap rounded-full bg-primary/20 px-1.5 py-0.5 text-xs font-bold text-primary">New</span>
               )}
             </div>
-            <h3 className="font-display text-xl font-extrabold uppercase italic leading-tight tracking-wide">{venue.name}</h3>
+            <h3 className="font-display text-xl font-extrabold leading-tight">{venue.name}</h3>
             <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
               <MapPin className="h-3 w-3 shrink-0" />
               <span className="truncate">{venue.address}</span>
@@ -99,14 +99,14 @@ export default function VenuePopover({ venue, sessions, onClose }: VenuePopoverP
 
         {todayLeft.length > 0 ? (
           <div className="mb-3">
-            <p className="mb-1 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Today</p>
+            <p className="mb-1 text-xs font-bold text-muted-foreground">Today</p>
             {todayLeft.slice(0, 2).map(s => (
               <SessionRow key={s.id} session={s} venue={venue} showVenueName={false} />
             ))}
           </div>
         ) : nextGames.length > 0 ? (
           <div className="mb-3">
-            <p className="mb-1 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+            <p className="mb-1 text-xs font-bold text-muted-foreground">
               {today.length > 0 ? 'Done for today · next ' : 'Next '}
               {nextDay != null ? DAY_NAMES_FULL[nextDay] : 'game'}
             </p>

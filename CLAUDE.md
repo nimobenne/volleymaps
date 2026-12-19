@@ -157,6 +157,8 @@ Run it before every deploy.
 
 First-party cookieless listing stats are implemented. The admin Stats tab reports sessions, game views, contact clicks and rates, per-game performance, daily counts, channels and top pages. Event writes use optional `EVENTS_DATABASE_URL`; apply `db/schema.sql` before enabling it.
 
+Public pages keep small text at 12px or larger and mobile controls at 44px or larger. Card surfaces use flat tokens and hairlines; the LiveFeed sheen appears only on hover. Motion uses named properties and respects reduced-motion settings.
+
 Public SEO includes absolute venue titles capped at 60 characters, one visible H1 on `/brand`, a server-rendered homepage guide with venue links, and venue summaries with the four closest approved venue links. Venue pages show current, upcoming or last-season sessions with matching summaries and SportsEvent data; map, home feed and embed keep in-season filtering.
 
 The homepage map has a type legend that matches pin colours, a phone-collapsed Map key, 44px phone hit areas for map controls and filter chips, and day, cost and skill filters hidden behind "Filters" on every screen. The add-game form uses autocomplete tokens, URL input types with scheme normalization, and 44px phone fields; the desktop header and phone navigation each use one "Add your game" action.

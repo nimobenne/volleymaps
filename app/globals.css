@@ -166,15 +166,19 @@
   mask-image: radial-gradient(ellipse 70% 70% at 50% 30%, #000 30%, transparent 75%);
 }
 
-/* Animated amber sheen for featured items. */
-@keyframes sheen {
-  from { background-position: 200% 0; }
-  to { background-position: -200% 0; }
-}
 @utility sheen {
   background-image: linear-gradient(110deg, transparent 35%, oklch(1 0 0 / 22%) 50%, transparent 65%);
   background-size: 250% 100%;
-  animation: sheen 3.2s linear infinite;
+  background-position: 50% 0;
+}
+
+.inline-tap-target {
+  position: relative;
+}
+.inline-tap-target::before {
+  content: "";
+  position: absolute;
+  inset: -13px -2px;
 }
 
 /* ─── Map markers (DOM elements owned by MapLibre, styled here) ────────────── */
@@ -192,7 +196,7 @@
 }
 .vm-marker .vm-body {
   transform-origin: 50% 100%;
-  transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1), filter 220ms ease;
+  transition: transform 220ms cubic-bezier(.16,1,.3,1);
   animation: vm-pin-in 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
   filter: drop-shadow(0 3px 5px rgb(0 0 0 / 0.45));
 }
@@ -200,13 +204,9 @@
 .vm-marker:focus-visible .vm-body {
   transform: translateY(-3px) scale(1.14);
 }
-.vm-marker:focus-visible .vm-body {
-  filter: drop-shadow(0 0 0 #fff) drop-shadow(0 0 6px oklch(0.82 0.17 75));
-}
 .vm-marker.is-selected { z-index: 3; }
 .vm-marker.is-selected .vm-body {
   transform: translateY(-4px) scale(1.3);
-  filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.55)) drop-shadow(0 0 10px oklch(0.82 0.17 75 / 70%));
 }
 .vm-marker .vm-pulse {
   position: absolute;
@@ -225,7 +225,7 @@
   display: grid;
   place-items: center;
   border-radius: 9999px;
-  transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: transform 220ms cubic-bezier(.16,1,.3,1);
   animation: vm-pin-in 380ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
   box-shadow: 0 6px 18px -4px rgb(0 0 0 / 0.6);
 }
@@ -249,7 +249,7 @@
   .vm-marker .vm-body,
   .vm-cluster { animation: none; }
   .vm-marker .vm-pulse,
-  .sheen { animation: none; }
+  .sheen { animation: none; transition: none; }
 }
 
 /* MapLibre controls in brand colours. */
@@ -262,6 +262,7 @@
   overflow: hidden;
 }
 .maplibregl-ctrl-group button { width: 36px !important; height: 36px !important; }
+.maplibregl-ctrl-group .maplibregl-ctrl-geolocate { width: 44px !important; height: 44px !important; }
 .maplibregl-ctrl-group button + button { border-top: 1px solid oklch(1 0 0 / 8%) !important; }
 .maplibregl-ctrl-group button .maplibregl-ctrl-icon { filter: invert(0.92) sepia(0.2); }
 .maplibregl-ctrl-group button:hover { background: oklch(1 0 0 / 6%) !important; }

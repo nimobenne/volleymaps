@@ -52,7 +52,7 @@ export default function NewsletterSignup({ compact = false }: { compact?: boolea
         <button
           type="submit"
           disabled={status === 'loading'}
-          className="shrink-0 bg-primary text-primary-foreground font-bold text-sm px-4 py-2 rounded-lg hover:opacity-90 active:scale-95 transition-all disabled:opacity-50"
+          className="min-h-11 shrink-0 bg-primary text-primary-foreground font-bold text-sm px-4 py-2 rounded-lg hover:opacity-90 active:scale-95 transition-[opacity,transform] disabled:opacity-50"
         >
           {status === 'loading' ? '…' : 'Join'}
         </button>

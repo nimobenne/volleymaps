@@ -67,13 +67,13 @@ function PillRow<T extends string>({ label, options, active, onSelect, pillSize 
               onClick={() => onSelect(value)}
               aria-pressed={on}
               className={`relative flex items-center gap-1.5 whitespace-nowrap rounded-full py-1.5 font-semibold transition-colors duration-150 after:absolute after:inset-y-0 after:inset-x-0 after:rounded-full after:content-[""] md:after:inset-y-0 ${
-                pillSize === 'md' ? 'min-h-[44px] min-w-[36px] px-2.5 text-xs md:min-h-[40px] md:min-w-[40px] md:px-4 md:text-sm' : 'min-h-[44px] min-w-[36px] px-3 text-[11px] md:min-h-[40px] md:min-w-[40px]'
+                pillSize === 'md' ? 'min-h-[44px] min-w-[36px] px-2.5 text-xs md:min-h-[40px] md:min-w-[40px] md:px-4 md:text-sm' : 'min-h-[44px] min-w-[36px] px-3 text-xs md:min-h-[40px] md:min-w-[40px]'
               } ${on ? 'text-primary-foreground' : 'text-foreground'}`}
             >
               {on && (
                 <motion.span
                   layoutId="puck"
-                  className="absolute inset-0 rounded-full bg-primary shadow-[0_0_18px_-2px_oklch(0.82_0.17_75/0.55)]"
+                  className="absolute inset-0 rounded-full bg-primary"
                   transition={PILL_SPRING}
                 />
               )}
@@ -122,7 +122,7 @@ export default function Filters({
           aria-label={`${moreOpen ? 'Hide' : 'Show'} day, cost and skill filters${refinementCount > 0 ? `, ${refinementCount} active` : ''}`}
           style={{ background: moreOpen || refinementCount > 0 ? undefined : 'oklch(0.17 0.008 65 / 95%)' }}
           className={`relative flex min-h-[44px] items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold md:min-h-[40px] ${
-            moreOpen || refinementCount > 0 ? 'bg-primary text-primary-foreground shadow-[0_0_18px_-2px_oklch(0.82_0.17_75/0.55)]' : 'glass text-foreground'
+            moreOpen || refinementCount > 0 ? 'bg-primary text-primary-foreground' : 'glass text-foreground'
           }`}
         >
           <span>Filters</span>
@@ -134,7 +134,7 @@ export default function Filters({
                 animate={{ scale: 1 }}
                 exit={{ scale: 0 }}
                 aria-hidden
-                className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-foreground px-0.5 text-[9px] font-bold text-background"
+                className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center whitespace-nowrap rounded-full bg-foreground px-0.5 text-xs font-bold text-background"
               >
                 {refinementCount}
               </motion.span>
