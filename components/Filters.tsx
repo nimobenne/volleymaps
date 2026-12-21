@@ -58,7 +58,7 @@ function PillRow<T extends string>({ label, options, active, onSelect, pillSize 
   const group = useId()
   return (
     <LayoutGroup id={group}>
-      <div role="group" aria-label={label} className="glass flex items-center gap-0.5 rounded-full p-1" style={{ background: 'oklch(0.17 0.008 65 / 95%)' }}>
+      <div role="group" aria-label={label} className="glass flex items-center gap-0.5 rounded-full p-1" style={{ background: 'oklch(0.17 0.008 65 / 95%)', borderColor: 'oklch(1 0 0 / 35%)' }}>
         {options.map(({ value, label: text, Icon, tint }) => {
           const on = active === value
           return (

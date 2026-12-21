@@ -33,7 +33,7 @@ export default function AddYourGamePage() {
 
   if (submitted) {
     return (
-      <div className="max-w-lg mx-auto px-4 py-20 flex flex-col items-center text-center">
+      <div role="status" className="max-w-lg mx-auto px-4 py-20 flex flex-col items-center text-center">
         <CheckCircle className="h-12 w-12 text-primary mb-4" />
         <h1 className="font-display font-bold text-2xl mb-2">Request received</h1>
         <p className="text-muted-foreground text-sm mb-6">
@@ -94,7 +94,7 @@ export default function AddYourGamePage() {
         </Section>
 
         {error && (
-          <p className="text-sm text-destructive text-center">{error}</p>
+          <p role="alert" className="text-sm text-destructive text-center">{error}</p>
         )}
 
         <button
