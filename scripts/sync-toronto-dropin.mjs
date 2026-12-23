@@ -255,7 +255,9 @@ const { data: existing, error: lookupError } = await db.query('SELECT id, slug F
 if (lookupError) { console.error('✗ Venue lookup:', lookupError.message); process.exit(1) }
 
 const idBySlug = Object.fromEntries(existing.map(v => [v.slug, v.id]))
-const toInsert = venues.filter(v => !idBySlug[v.slug]).map(({ locationId, ...v }) => v)
+// locationId is the City's id, not a venues column
+const toRow = v => { const row = { ...v }; delete row.locationId; return row }
+const toInsert = venues.filter(v => !idBySlug[v.slug]).map(toRow)
 const toUpdate = venues.filter(v => idBySlug[v.slug])
 
 if (toInsert.length) {
@@ -263,7 +265,7 @@ if (toInsert.length) {
   if (error) { console.error('✗ Venue insert:', error.message); process.exit(1) }
   for (const v of inserted) idBySlug[v.slug] = v.id
 }
-for (const { locationId, slug, ...fields } of toUpdate) {
+for (const { slug, ...fields } of toUpdate.map(toRow)) {
   const { error } = await db.update('venues', fields, 'slug', slug)
   if (error) { console.error(`✗ Venue update ${slug}:`, error.message); process.exit(1) }
 }
