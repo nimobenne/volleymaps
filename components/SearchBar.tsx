@@ -46,7 +46,7 @@ export default function SearchBar({ value, onChange }: SearchBarProps) {
         onKeyDown={e => { if (e.key === 'Escape' && value) { e.stopPropagation(); onChange('') } }}
         placeholder="Search venues or areas"
         aria-label="Search venues"
-        className="h-full w-full rounded-full bg-transparent pl-10 pr-11 text-sm placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="h-full w-full rounded-full bg-transparent pl-10 pr-11 text-base sm:text-sm placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       />
       <AnimatePresence initial={false}>
         {value ? (

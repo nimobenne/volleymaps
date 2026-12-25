@@ -138,7 +138,7 @@ function Field({ label, name, type = 'text', autoComplete, required = false, pla
       <input
         id={name} name={name} type={type} autoComplete={autoComplete} required={required} placeholder={placeholder}
         onBlur={type === 'url' ? normalizeUrl : undefined}
-        className="min-h-11 rounded-lg border border-border bg-muted px-3 py-2 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring transition-shadow"
+        className="min-h-11 rounded-lg border border-border bg-muted px-3 py-2 text-base sm:text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring transition-shadow"
       />
     </div>
   )
@@ -154,7 +154,7 @@ function SelectField({ label, name, required = false, children }: {
       </label>
       <select
         id={name} name={name} required={required}
-        className="min-h-11 rounded-lg border border-border bg-muted px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring transition-shadow"
+        className="min-h-11 rounded-lg border border-border bg-muted px-3 py-2 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-ring transition-shadow"
       >
         {children}
       </select>
@@ -172,7 +172,7 @@ function TextareaField({ label, name, required = false, placeholder }: {
       </label>
       <textarea
         id={name} name={name} required={required} rows={4} placeholder={placeholder}
-        className="rounded-lg border border-border bg-muted px-3 py-2 text-sm placeholder:text-muted-foreground resize-none focus:outline-none focus:ring-2 focus:ring-ring transition-shadow"
+        className="rounded-lg border border-border bg-muted px-3 py-2 text-base sm:text-sm placeholder:text-muted-foreground resize-none focus:outline-none focus:ring-2 focus:ring-ring transition-shadow"
       />
     </div>
   )

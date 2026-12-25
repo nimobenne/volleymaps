@@ -47,7 +47,7 @@ export default function NewsletterSignup({ compact = false }: { compact?: boolea
           value={email}
           onChange={e => setEmail(e.target.value)}
           placeholder="your@email.com"
-          className="flex-1 min-w-0 rounded-lg border border-border bg-muted px-3 py-2 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring transition-shadow"
+          className="flex-1 min-w-0 rounded-lg border border-border bg-muted px-3 py-2 text-base sm:text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring transition-shadow"
         />
         <button
           type="submit"

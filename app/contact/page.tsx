@@ -6,6 +6,7 @@ import { Separator } from '@/components/ui/separator'
 
 export const metadata: Metadata = {
   title: 'Contact',
+  description: 'Suggest a Toronto volleyball venue, send feedback about the app, or sign up for the VolleyMaps newsletter.',
   alternates: { canonical: '/contact' },
 }
 

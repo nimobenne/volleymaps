@@ -151,15 +151,17 @@ export default async function VenuePage({ params }: PageProps) {
       eventStatus: 'https://schema.org/EventScheduled',
       location: place,
       url: `${url}#session-${s.id}`,
+      image: venue.photo_url || `${url}/opengraph-image`,
+      // City drop-ins are run by the City. For other games we do not know the organiser, so it stays out.
+      ...(venue.slug.startsWith('city-') ? { organizer: { '@type': 'GovernmentOrganization', name: 'City of Toronto', url: 'https://www.toronto.ca' } } : {}),
       ...(s.notes ? { description: s.notes.slice(0, 300) } : {}),
       ...(s.recurring && s.day_of_week != null
         ? { eventSchedule: { '@type': 'Schedule', byDay: `https://schema.org/${SCHEMA_DAY[s.day_of_week]}`, repeatFrequency: 'P1W', startTime: s.start_time.slice(0, 5), endTime: s.end_time.slice(0, 5), scheduleTimezone: 'America/Toronto', ...(s.season_end ? { endDate: s.season_end } : {}) } }
         : {}),
-      ...(s.cost_type === 'free'
-        ? { isAccessibleForFree: true }
-        : s.cost_cents
-          ? { offers: { '@type': 'Offer', price: (s.cost_cents / 100).toFixed(2), priceCurrency: 'CAD', url: s.contact_link || venue.website || url, availability: 'https://schema.org/InStock' } }
-          : {}),
+      ...(s.cost_type === 'free' ? { isAccessibleForFree: true } : {}),
+      ...(s.cost_type === 'free' || s.cost_cents
+        ? { offers: { '@type': 'Offer', price: (s.cost_type === 'free' ? 0 : s.cost_cents! / 100).toFixed(2), priceCurrency: 'CAD', url: s.contact_link || venue.website || url, availability: 'https://schema.org/InStock' } }
+        : {}),
     }]
   })
   const jsonLd = {

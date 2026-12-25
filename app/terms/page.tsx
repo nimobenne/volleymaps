@@ -4,6 +4,7 @@ import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
   title: 'Terms of Use',
+  description: 'The rules for using VolleyMaps, the free map of pickup and drop-in volleyball games in Toronto.',
   alternates: { canonical: '/terms' },
 }
 

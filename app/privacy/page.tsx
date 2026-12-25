@@ -4,6 +4,7 @@ import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
   title: 'Privacy Policy',
+  description: 'What VolleyMaps collects, why, how long it is kept, and how to ask for your information to be removed.',
   alternates: { canonical: '/privacy' },
 }
 
