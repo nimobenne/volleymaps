@@ -38,6 +38,14 @@ export async function createAdminSession() {
     maxAge: SESSION_DAYS * 24 * 60 * 60,
     path: '/',
   })
+  // Keeps this browser out of /api/t after logout too; Safari can wipe the vm:ignore flag after 7 days.
+  cookieStore.set('vm_owner', '1', {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    maxAge: 400 * 24 * 60 * 60,
+    path: '/api/t',
+  })
 }
 
 export async function destroyAdminSession() {

@@ -56,7 +56,7 @@ export default function PrivacyPage() {
 
         <section className="flex flex-col gap-2">
           <h2 className="font-display font-bold text-lg text-foreground">Cookies</h2>
-          <p>This site sets one cookie: <code className="bg-muted px-1 rounded text-xs">admin_session</code>. It is only set for site administrators after login and is not set for regular visitors. It expires after 30 days.</p>
+          <p>This site sets two cookies, both only for site administrators after login: <code className="bg-muted px-1 rounded text-xs">admin_session</code> keeps them signed in for 30 days, and <code className="bg-muted px-1 rounded text-xs">vm_owner</code> keeps their own visits out of our counts for 400 days. Regular visitors get no cookies.</p>
         </section>
 
         <section className="flex flex-col gap-2">

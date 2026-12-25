@@ -39,7 +39,7 @@ function tabChannel() {
 export function sendTrackingEvent(event: ClientEvent) {
   if (typeof window === 'undefined') return
   const path = event.path ?? window.location.pathname
-  if (ignored(path)) return
+  if (navigator.webdriver || ignored(path)) return
 
   try {
     const channel = event.event === 'pageview' ? tabChannel() : undefined

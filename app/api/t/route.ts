@@ -65,6 +65,7 @@ export async function POST(req: NextRequest) {
   if (!databaseUrl) return noContent()
 
   if (BOT_RE.test(req.headers.get('user-agent') ?? '')) return noContent()
+  if (req.cookies.has('vm_owner') || req.cookies.has('admin_session')) return noContent()
   if (isRateLimited(`tracking:${getClientIp(req.headers)}`, 120, 60_000)) return noContent()
 
   const contentLength = Number(req.headers.get('content-length') ?? 0)

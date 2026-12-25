@@ -56,6 +56,14 @@ describe('POST /api/t', () => {
     expect(query).not.toHaveBeenCalled()
   })
 
+  it.each(['vm_owner=1', 'a=b; admin_session=x.y'])('drops the owner browser (%s)', async cookie => {
+    const { POST } = await import('./route')
+    const headers = { ...Object.fromEntries(req(VALID).headers), cookie }
+    const request = new NextRequest('http://localhost/api/t', { method: 'POST', headers, body: JSON.stringify(VALID) })
+    expect((await POST(request)).status).toBe(204)
+    expect(query).not.toHaveBeenCalled()
+  })
+
   it('drops bot requests without writing', async () => {
     const { POST } = await import('./route')
     const response = await POST(req(VALID, 'Googlebot/2.1'))
