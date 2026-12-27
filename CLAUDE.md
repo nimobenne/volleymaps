@@ -168,7 +168,7 @@ Public repo `nimobenne/volleymaps` (fresh history since 2026-11-24; old private 
 2026-12-14 overhaul (one session): audit fixes (hydration #418, map controls overlap, clustering, keyboard pins, Escape, ?venue= deep links, ended sessions sorted last, past one-offs hidden), brand kit and /brand page, motion-based UI, /venues index, Event JSON-LD, per-venue OG cards, admin noindex + data-error banner + coordinate validation, co-located pins fanned out. Data and pin audits are in docs/.
 
 Open: data fixes (need DATABASE_URL; details and sources in docs/data-audit-2026-12-14.md)
-- [ ] **City sync**: last run 2026-12-16 (45 venues, 91 sessions). Next run by 2027-01-06, then every ~3 weeks: `node --env-file=.env.local scripts/sync-toronto-dropin.mjs` (`DATABASE_URL` in `.env.local`)
+- [ ] **City sync**: last run 2026-12-16 (45 venues, 91 sessions). Dry run 2026-12-27: 44 venues, 80 sessions, nothing written. The Claude desktop schedule `volleymaps-city-sync` runs it on the 4th and 22nd at 10:00, first 2027-01-04; if the laptop was off, run by 2027-01-06: `node --env-file=.env.local scripts/sync-toronto-dropin.mjs` (`DATABASE_URL` in `.env.local`)
 - [ ] **TMU**: notes show a staff member's personal email publicly. Remove it, un-feature the session, set the website to the TMU Recreation drop-in schedule. Drop-in is paused until 2027-01-11
 - [ ] **TPASC**: all 4 sessions have wrong times; delete the UTSC session (not public)
 - [ ] **Javelin**: Pakmen and Canoe Landing times and prices are outdated; Eastdale is no longer listed (unpublish)
