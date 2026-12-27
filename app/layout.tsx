@@ -115,6 +115,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <a href="https://github.com/nimobenne/volleymaps" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center transition-colors hover:text-foreground">
               Source on GitHub
             </a>
+            <span className="text-border">·</span>
+            <a href="https://hookwerk.ca/" target="_blank" rel="noopener" className="inline-flex min-h-11 items-center transition-colors hover:text-foreground">
+              Website by Hookwerk
+            </a>
           </footer>
         </MotionProvider>
 
