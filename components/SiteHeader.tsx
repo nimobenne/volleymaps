@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { motion } from 'motion/react'
 import { Plus } from 'lucide-react'
+import { isActivePath } from '@/lib/nav'
 import LogoMark from './brand/LogoMark'
 import Wordmark from './brand/Wordmark'
 
@@ -15,7 +16,6 @@ const NAV = [
 
 export default function SiteHeader() {
   const pathname = usePathname()
-  const isActive = (href: string) => (href === '/' ? pathname === '/' : pathname.startsWith(href))
 
   return (
     <header className="relative z-30 flex h-13 shrink-0 items-center justify-between border-b border-white/[0.06] bg-card/95 px-4 backdrop-blur md:px-6">
@@ -31,7 +31,7 @@ export default function SiteHeader() {
 
       <nav className="hidden items-center gap-1 md:flex" aria-label="Main">
         {NAV.map(({ href, label }) => {
-          const active = isActive(href)
+          const active = isActivePath(href, pathname)
           return (
             <Link
               key={href}

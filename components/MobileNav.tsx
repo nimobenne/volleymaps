@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { motion } from 'motion/react'
 import { Map, CirclePlus, Mail, List, LucideIcon } from 'lucide-react'
+import { isActivePath } from '@/lib/nav'
 
 const ITEMS: { href: string; label: string; Icon: LucideIcon }[] = [
   { href: '/', label: 'Map', Icon: Map },
@@ -22,7 +23,7 @@ export default function MobileNav() {
       style={{ paddingBottom: 'calc(0.375rem + env(safe-area-inset-bottom, 0px))' }}
     >
       {ITEMS.map(({ href, label, Icon }) => {
-        const active = href === '/' ? pathname === '/' : pathname.startsWith(href)
+        const active = isActivePath(href, pathname)
         return (
           <Link
             key={href}

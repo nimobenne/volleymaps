@@ -112,6 +112,7 @@ lib/
   sessions.ts              — getTodaysSessions, isLiveNow, isStartingSoon, hasEnded, minutesUntilStart, formatStartsIn (Toronto TZ); ended sessions sort below upcoming
   schedule.ts              — torontoOffset, nextOccurrence (for schema.org startDate)
   hooks.ts                 — useMounted, useNowTick (useSyncExternalStore)
+  nav.ts                   — isActivePath: which menu item is current. Never compare usePathname() with '/' directly: on Vercel the rebuilt home page gets '/index' (#16)
   coords.ts                — coordsError: rejects non-numbers, swapped lat/lng, a dropped minus sign, points outside the GTA
   site.ts                  — SITE_URL (NEXT_PUBLIC_SITE_URL, default volleymaps.vercel.app). Use it for every absolute URL
   og.tsx                   — renderOg(): shared 1200×630 card. Satori quirks: no 8-digit hex (use rgba), no `inset`, gradients via backgroundImage, fonts must be woff/ttf (vendored in assets/fonts)
@@ -180,6 +181,7 @@ Open: data fixes (need DATABASE_URL; details and sources in docs/data-audit-2026
 - [ ] **Three venue rows for 75 Carl Hall Rd** (toronto-volleyball-centre, momentum-tvc-downsview, tvc-the-hangar). Merging changes public URLs, so it needs a decision
 
 Open: other
+- [ ] **Home page #418 (#16)**: fixed in the code, not deployed yet. Close after the live `/` loads 5 times without #418, more than an hour after the deploy (a fresh deploy always looks fine)
 - [ ] Set NEXT_PUBLIC_SITE_URL when a real domain is bought
 - [ ] Optional: set ADMIN_SESSION_SECRET in Vercel
 - [ ] Visual-test the bottom sheet, venue card and nav on real devices (iPhone SE + notched)
