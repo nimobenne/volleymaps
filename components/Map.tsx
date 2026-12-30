@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
-import { AnimatePresence, motion } from 'motion/react'
 import type { Venue, GameSession } from '@/types'
 import { DEFAULT_CENTER, DEFAULT_ZOOM, MAP_STYLE } from '@/lib/mapbox'
 import { isLiveNow, isToday, hasEnded } from '@/lib/sessions'
@@ -11,7 +10,6 @@ import { matchesFilters, DEFAULT_FILTERS, type SessionFilters } from '@/lib/filt
 import { getVenueLabel } from '@/lib/utils'
 import { fanOffsets } from '@/lib/fan'
 import { createPinElement, createClusterElement, type ClusterCounts } from './MapPin'
-import LogoMark from './brand/LogoMark'
 
 // maplibre-gl 6 needs its worker served as a file; scripts/copy-map-worker.mjs puts it in public/.
 maplibregl.setWorkerUrl('/maplibre-gl-worker.mjs')
@@ -25,6 +23,8 @@ interface MapProps {
   selectedId: string | null
   onSelect: (venueId: string | null) => void
   onGeolocate?: (coords: { lat: number; lng: number }) => void
+  /** The map is drawn: the still map on top can go. */
+  onLoaded: () => void
   /** Bumped once a minute by the parent so live/ended state refreshes. */
   tick?: number
 }
@@ -39,11 +39,12 @@ function filtersActive(f: SessionFilters) {
 
 const isDesktop = () => window.matchMedia('(min-width: 768px)').matches
 
-export default function Map({ venues, sessions, filters, selectedId, onSelect, onGeolocate, tick = 0 }: MapProps) {
+export default function Map({ venues, sessions, filters, selectedId, onSelect, onGeolocate, onLoaded, tick = 0 }: MapProps) {
   const container = useRef<HTMLDivElement>(null)
   const mapRef = useRef<maplibregl.Map | null>(null)
   const onSelectRef = useRef(onSelect)
   const onGeolocateRef = useRef(onGeolocate)
+  const onLoadedRef = useRef(onLoaded)
   // One pin element per venue, kept for the life of the map (no re-mount flashes).
   const pins = useRef(new globalThis.Map<string, maplibregl.Marker>())
   const clusters = useRef(new globalThis.Map<string, maplibregl.Marker>())
@@ -55,6 +56,7 @@ export default function Map({ venues, sessions, filters, selectedId, onSelect, o
   useEffect(() => {
     onSelectRef.current = onSelect
     onGeolocateRef.current = onGeolocate
+    onLoadedRef.current = onLoaded
     venuesRef.current = venues
     selectedRef.current = selectedId
   })
@@ -152,6 +154,9 @@ export default function Map({ venues, sessions, filters, selectedId, onSelect, o
         })
       }
       setLoaded(true)
+      // The still map's button is about to go; keep keyboard visitors on the map.
+      if (document.activeElement?.matches('[data-map-poster]')) map.getCanvas().focus()
+      onLoadedRef.current()
     })
     map.on('render', syncMarkers)
 
@@ -235,29 +240,5 @@ export default function Map({ venues, sessions, filters, selectedId, onSelect, o
     })
   }, [selectedId, loaded, venues])
 
-  return (
-    <div className="relative h-full w-full">
-      <div ref={container} className="h-full w-full" />
-      <AnimatePresence>
-        {!loaded && (
-          <motion.div
-            key="loading"
-            className="absolute inset-0 z-[6] grid place-items-center bg-background grain floodlight"
-            initial={{ opacity: 1 }}
-            exit={{ opacity: 0, transition: { duration: 0.5 } }}
-            role="status"
-            aria-label="Loading map"
-          >
-            <div className="flex flex-col items-center gap-4">
-              <LogoMark animate="loop" className="h-16 w-16" />
-              <div className="h-1.5 w-10 rounded-full bg-black/40" aria-hidden />
-              <p className="font-display text-sm font-bold uppercase italic tracking-[0.2em] text-muted-foreground">
-                Loading the courts
-              </p>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
-  )
+  return <div ref={container} className="h-full w-full" />
 }

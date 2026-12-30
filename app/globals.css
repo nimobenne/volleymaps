@@ -181,6 +181,13 @@
   inset: -13px -2px;
 }
 
+/* Still map: one set of dots per picture. Same condition as WIDE in components/MapPoster.tsx. */
+.map-poster-wide { display: none; }
+@media (min-width: 1200px) and (min-aspect-ratio: 4/3) {
+  .map-poster-wide { display: block; }
+  .map-poster-portrait { display: none; }
+}
+
 /* ─── Map markers (DOM elements owned by MapLibre, styled here) ────────────── */
 
 @keyframes vm-pin-in {

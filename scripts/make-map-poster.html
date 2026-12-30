@@ -1,0 +1,27 @@
+<!doctype html>
+<!-- Draws the still maps the homepage shows before the live map loads (components/MapPoster.tsx).
+     After changing lib/map-poster.json, copy its values into FRAMES and CENTER, open this file in a
+     browser and save both links into public/. OpenFreeMap needs no key and allows commercial use. -->
+<meta charset="utf-8">
+<title>Map posters</title>
+<script src="https://unpkg.com/maplibre-gl@5.9.0/dist/maplibre-gl.js"></script>
+<body>
+<script>
+  const CENTER = [-79.413, 43.705]
+  // MapLibre counts zoom on 512px tiles, lib/map-poster.json on 256px ones: hence zoom - 1.
+  const FRAMES = { portrait: { zoom: 10, width: 440, height: 900 }, wide: { zoom: 11, width: 960, height: 640 } }
+  for (const [name, { zoom, width, height }] of Object.entries(FRAMES)) {
+    const box = document.body.appendChild(document.createElement('div'))
+    box.style.cssText = `width:${width}px;height:${height}px`
+    const map = new maplibregl.Map({
+      container: box, center: CENTER, zoom: zoom - 1, interactive: false, attributionControl: false,
+      style: 'https://tiles.openfreemap.org/styles/bright', pixelRatio: 2, fadeDuration: 0,
+      canvasContextAttributes: { preserveDrawingBuffer: true },
+    })
+    map.once('idle', () => map.getCanvas().toBlob(blob => {
+      const link = document.body.appendChild(document.createElement('a'))
+      link.href = URL.createObjectURL(blob)
+      link.download = link.textContent = `map-poster-${name}.webp`
+    }, 'image/webp', 0.35))
+  }
+</script>

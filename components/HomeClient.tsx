@@ -13,21 +13,9 @@ import { TYPE_COLORS } from './MapPin'
 import LiveFeed from './LiveFeed'
 import SearchBar from './SearchBar'
 import VenuePopover from './VenuePopover'
-import LogoMark from './brand/LogoMark'
+import MapPoster from './MapPoster'
 
-function MapLoading() {
-  return (
-    <div className="absolute inset-0 grid place-items-center bg-background grain floodlight" role="status" aria-label="Loading map">
-      <div className="flex flex-col items-center gap-4">
-        <LogoMark animate="loop" className="h-16 w-16" />
-        <div className="h-1.5 w-10 rounded-full bg-black/40" aria-hidden />
-        <p className="font-display text-sm font-bold uppercase italic tracking-[0.2em] text-muted-foreground">Loading the courts</p>
-      </div>
-    </div>
-  )
-}
-
-const Map = dynamic(() => import('./Map'), { ssr: false, loading: MapLoading })
+const Map = dynamic(() => import('./Map'), { ssr: false })
 
 interface HomeClientProps {
   venues: Venue[]
@@ -59,6 +47,9 @@ export default function HomeClient({ venues, sessions }: HomeClientProps) {
   const [userCoords, setUserCoords] = useState<{ lat: number; lng: number } | null>(null)
   const [sheetOpen, setSheetOpen] = useState(false)
   const [legendOpen, setLegendOpen] = useState<boolean | null>(null)
+  // The live map loads on demand; until it is drawn a still map stands in.
+  const [mapOpen, setMapOpen] = useState(false)
+  const [mapLoaded, setMapLoaded] = useState(false)
   // undefined = follow the URL; string/null = the visitor has since picked.
   const [picked, setPicked] = useState<string | null | undefined>(undefined)
 
@@ -84,6 +75,9 @@ export default function HomeClient({ venues, sessions }: HomeClientProps) {
   const anyFilter = typeFilter !== 'all' || skillFilter !== 'all' || dayFilter !== 'all' || costFilter !== 'all' || searchQuery.trim() !== ''
   const visibleSelected =
     selectedVenue && (!anyFilter || matching.some(s => s.venue_id === selectedVenue.id)) ? selectedVenue : null
+
+  // Picking a venue (list, search, ?venue= link) needs the live map, and it stays from then on.
+  if (visibleSelected && !mapOpen) setMapOpen(true)
 
   const select = useCallback((id: string | null) => {
     setPicked(id)
@@ -162,15 +156,29 @@ export default function HomeClient({ venues, sessions }: HomeClientProps) {
           />
         </motion.div>
 
-        <Map
-          venues={venues}
-          sessions={sessions}
-          filters={filters}
-          selectedId={visibleSelected?.id ?? null}
-          onSelect={select}
-          onGeolocate={setUserCoords}
-          tick={tick}
-        />
+        {mapOpen && (
+          <Map
+            venues={venues}
+            sessions={sessions}
+            filters={filters}
+            selectedId={visibleSelected?.id ?? null}
+            onSelect={select}
+            onGeolocate={setUserCoords}
+            onLoaded={() => setMapLoaded(true)}
+            tick={tick}
+          />
+        )}
+        <AnimatePresence>
+          {!mapLoaded && (
+            <motion.div key="poster" className="absolute inset-0 z-[4]" exit={{ opacity: 0, transition: { duration: 0.4 } }}>
+              <MapPoster
+                venues={anyFilter ? venues.filter(v => matching.some(s => s.venue_id === v.id)) : venues}
+                loading={mapOpen}
+                onOpen={() => setMapOpen(true)}
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         <div className="absolute bottom-[calc(195px+env(safe-area-inset-bottom,0px))] left-3 z-[5] md:bottom-4">
           <button

@@ -1,0 +1,5 @@
+{
+  "center": [-79.413, 43.705],
+  "portrait": { "zoom": 10, "width": 440, "height": 900 },
+  "wide": { "zoom": 11, "width": 960, "height": 640 }
+}
