@@ -1,4 +1,4 @@
-// Syncs free City of Toronto adult drop-in volleyball into venues + game_sessions.
+// Syncs City of Toronto adult drop-in volleyball into venues + game_sessions.
 //
 // Source: City of Toronto open data, "Registered Programs and Drop In Courses
 // Offering" (refreshed daily, ~6 weeks of schedule at a time). Read straight
@@ -6,7 +6,8 @@
 // to go stale in the repo.
 //
 // Re-runnable: city venues use a `city-` slug prefix, and every run wipes and
-// rebuilds only those venues' sessions. Hand-curated venues are never touched.
+// rebuilds only those venues' sessions. Hand-curated venues are never touched,
+// except that ATTACH_TO venues get the city's own sessions next to their others.
 // Re-run it every few weeks — the city's window rolls forward and old sessions
 // would otherwise linger on the map after they stop running.
 //
@@ -18,6 +19,7 @@ import { readFileSync } from 'fs'
 import { fileURLToPath } from 'url'
 import { dirname, join } from 'path'
 import { getSeedClient } from './lib/seed-client.mjs'
+import { cityCost } from './lib/city-cost.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const CKAN = 'https://ckan0.cf.opendata.inter.prod-toronto.ca/api/3/action/datastore_search'
@@ -25,9 +27,11 @@ const DROPIN_RESOURCE = 'c99ec04f-4540-482c-9ee4-efb38774eab4'
 const LOCATIONS_RESOURCE = 'f23ac1ad-6f46-4b59-811f-eb34be9b1f7a'
 const COURSE_TITLES = ['Volleyball', 'Volleyball (Women)']
 
-// Already on the map under hand-curated venues — adding them again would put a
-// second pin on the same building.
-const SKIP_LOCATION_IDS = new Set(['2773', '3643']) // TPASC, Canoe Landing CRC
+// Already on the map under a hand-curated venue that lists these games itself.
+const SKIP_LOCATION_IDS = new Set(['2773']) // TPASC
+// On the map under a hand-curated venue: the city's games go there, so the
+// building does not get a second pin.
+const ATTACH_TO = { 3643: 'javelin-canoe-landing' } // Canoe Landing CRC
 
 const DAYS = { Sunday: 0, Monday: 1, Tuesday: 2, Wednesday: 3, Thursday: 4, Friday: 5, Saturday: 6 }
 const GTA_BOUNDS = { latMin: 43.4, latMax: 44.1, lngMin: -79.9, lngMax: -78.9 }
@@ -85,7 +89,7 @@ function toWeeklySessions(rows) {
     if (day === undefined) continue
     const start = hhmm(r['Start Hour'], r['Start Minute'])
     const end = hhmm(r['End Hour'], r['End Min'])
-    const key = [r['Location ID'], r['Course Title'], day, start, end, r['Age Min'], r['Section']].join('|')
+    const key = [r['Location ID'], r['Course Title'], day, start, end, r['Age Min'], r['Age Max'], r['Section']].join('|')
     const g = groups.get(key)
     if (g) { g.dates.push(r['First Date']); continue }
     groups.set(key, {
@@ -93,6 +97,7 @@ function toWeeklySessions(rows) {
       courseTitle: r['Course Title'],
       section: r['Section'],
       ageMin: r['Age Min'],
+      ageMax: num(r['Age Max']),
       day, start, end,
       dates: [r['First Date']],
     })
@@ -104,10 +109,10 @@ function toWeeklySessions(rows) {
 
   // Hybrid centres publish the same slot twice, once as walk-in and once as
   // reservable. That is one game, not two — merge them so the map shows a
-  // single card, and keep it free since walking in still works.
+  // single card. A program with an age limit stays apart: its price can differ.
   const bySlot = new Map()
   for (const s of sessions) {
-    const slot = [s.locationId, s.day, s.start, s.end].join('|')
+    const slot = [s.locationId, s.day, s.start, s.end, s.ageMax].join('|')
     const seen = bySlot.get(slot)
     if (!seen) { bySlot.set(slot, { ...s, reservable: s.section === 'Reserve a Spot - Sports' }); continue }
     seen.reservable = true
@@ -120,15 +125,16 @@ function toWeeklySessions(rows) {
 }
 
 function buildSessionRow(g, venueId) {
-  // City drop-in sport costs nothing to play. "Reserve a Spot" slots are still
-  // free — booking is how you get in the door, not a price — so they are `free`
-  // with the booking called out in the notes. Keeping them as a third cost
-  // bucket made them unfilterable against the leagues, which charge real money.
+  // "Reserve a Spot" is how you get in the door, not a price, so it never decides
+  // the cost and is called out in the notes. Keeping it as a third cost bucket
+  // made those games unfilterable against the leagues, which charge real money.
   const needsBooking = g.section === 'Reserve a Spot - Sports'
   const oneOff = g.occurrences === 1
+  const cost = cityCost({ locationId: g.locationId, ageMax: g.ageMax, needsBooking })
   const women = g.courseTitle.includes('Women')
   const noteParts = [
-    `City of Toronto drop-in. ${g.ageMin}+.`,
+    `City of Toronto drop-in. ${g.ageMax ? `Ages ${g.ageMin} to ${g.ageMax}` : `${g.ageMin}+`}.`,
+    cost.cost_type === 'paid' ? 'Adults (19+) pay the city drop-in fee at the front desk.' : '',
     needsBooking ? 'Reserve a spot online before attending.' : 'First come, first served.',
     !needsBooking && g.reservable ? 'A spot can also be reserved online.' : '',
     oneOff ? '' : `Runs ${g.first} to ${g.last}; city publishes about six weeks ahead.`,
@@ -146,8 +152,7 @@ function buildSessionRow(g, venueId) {
     skill_level: 'all',
     notes: noteParts.filter(Boolean).join(' '),
     contact_link: 'https://www.toronto.ca/explore-enjoy/parks-recreation/program-activities/sports/drop-in-sports-map/',
-    cost_type: 'free',
-    cost_label: needsBooking ? 'Free · book' : null,
+    ...cost,
     featured: false,
     // The city only publishes ~6 weeks out, so every imported session carries
     // the window it was published for. If this script is not re-run in time the
@@ -206,7 +211,7 @@ if (missingGeo.length) {
   process.exit(1)
 }
 
-const venues = wantedIds.map(id => {
+const venues = wantedIds.filter(id => !ATTACH_TO[id]).map(id => {
   const loc = locations.get(id)
   const name = loc?.['Location Name'] ?? geocodes[id].name
   return {
@@ -230,13 +235,15 @@ if (failures.length) {
   process.exit(1)
 }
 console.log(`✓ ${venues.length} venues, ${weekly.length} sessions passed validation`)
+const attached = wantedIds.filter(id => ATTACH_TO[id]).map(id => ({ locationId: id, name: `${locations.get(id)?.['Location Name'] ?? id}, added to an existing venue`, slug: ATTACH_TO[id] }))
 
 if (dryRun) {
-  for (const v of venues.slice().sort((a, b) => a.name.localeCompare(b.name))) {
+  for (const v of [...venues, ...attached].sort((a, b) => a.name.localeCompare(b.name))) {
     const mine = weekly.filter(g => g.locationId === v.locationId)
     console.log(`  ${v.name} (${v.slug})`)
     for (const g of mine.sort((a, b) => a.day - b.day || a.start.localeCompare(b.start))) {
-      console.log(`      ${Object.keys(DAYS)[g.day]} ${g.start}-${g.end}  x${g.occurrences}  ${g.section}`)
+      const row = buildSessionRow(g, null)
+      console.log(`      ${Object.keys(DAYS)[g.day]} ${g.start}-${g.end}  x${g.occurrences}  ${g.section}  ${row.cost_label ?? 'Free'}`)
     }
   }
   console.log('\nDry run — nothing written.')
@@ -250,7 +257,7 @@ const db = getSeedClient('sync-toronto-dropin.mjs')
 // Split into insert/update by slug rather than upserting on a conflict target:
 // venues.slug has no unique index in any schema file in this repo, and
 // onConflict would throw at runtime if it turns out there isn't one.
-const slugs = venues.map(v => v.slug)
+const slugs = [...venues, ...attached].map(v => v.slug)
 const { data: existing, error: lookupError } = await db.query('SELECT id, slug FROM venues WHERE slug = ANY($1::text[])', [slugs])
 if (lookupError) { console.error('✗ Venue lookup:', lookupError.message); process.exit(1) }
 
@@ -278,12 +285,18 @@ const venueIdBySlug = idBySlug
 // ids after: a failed insert leaves the previous schedule intact rather than
 // leaving these venues empty.
 const cityVenueIds = venues.map(v => venueIdBySlug[v.slug])
-const { data: oldRows, error: oldError } = await db.query('SELECT id FROM game_sessions WHERE venue_id = ANY($1::uuid[])', [cityVenueIds])
+// An attached venue also holds the organizer's own games: only the city's are replaced there.
+const known = attached.filter(v => venueIdBySlug[v.slug])
+for (const v of attached) if (!known.includes(v)) console.warn(`  note: no venue ${v.slug}, so its city sessions are left out`)
+const { data: oldRows, error: oldError } = await db.query(
+  "SELECT id FROM game_sessions WHERE venue_id = ANY($1::uuid[]) OR (venue_id = ANY($2::uuid[]) AND title LIKE 'City Drop-In%')",
+  [cityVenueIds, known.map(v => venueIdBySlug[v.slug])],
+)
 if (oldError) { console.error('✗ Reading old sessions:', oldError.message); process.exit(1) }
 
-const sessionRows = weekly.map(g => {
-  const venue = venues.find(v => v.locationId === g.locationId)
-  return buildSessionRow(g, venueIdBySlug[venue.slug])
+const sessionRows = weekly.flatMap(g => {
+  const venue = [...venues, ...known].find(v => v.locationId === g.locationId)
+  return venue ? [buildSessionRow(g, venueIdBySlug[venue.slug])] : []
 })
 const { error: sessionError } = await db.insert('game_sessions', sessionRows)
 if (sessionError) { console.error('✗ Sessions (old schedule left in place):', sessionError.message); process.exit(1) }
