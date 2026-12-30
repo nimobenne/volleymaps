@@ -18,7 +18,7 @@ export default function CostChip({ costType, costCents, costLabel, className = '
   const cfg = CONFIGS[costType]
   let label = costLabel ?? cfg.label
   if (costType === 'paid' && costCents && !costLabel) {
-    label = `$${(costCents / 100).toFixed(0)}`
+    label = `$${(costCents / 100).toFixed(costCents % 100 ? 2 : 0)}`
   }
   return (
     <span

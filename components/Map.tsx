@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import type { Venue, GameSession } from '@/types'
-import { DEFAULT_CENTER, DEFAULT_ZOOM, MAP_STYLE } from '@/lib/mapbox'
+import { CLUSTER_MAX_ZOOM, DEFAULT_CENTER, DEFAULT_ZOOM, MAP_STYLE, SELECT_ZOOM } from '@/lib/mapbox'
 import { isLiveNow, isToday, hasEnded } from '@/lib/sessions'
 import { matchesFilters, DEFAULT_FILTERS, type SessionFilters } from '@/lib/filters'
 import { getVenueLabel } from '@/lib/utils'
@@ -36,6 +36,11 @@ function filtersActive(f: SessionFilters) {
     k === 'query' ? f.query.trim() !== '' : f[k] !== DEFAULT_FILTERS[k],
   )
 }
+
+// Phones: the venue card (two games listed) and the menu under it cover this much of the map.
+const PHONE_CARD_SPACE = 436
+// Half the height of a picked pin: the map places its tip, not its middle.
+const HALF_PIN = 36
 
 const isDesktop = () => window.matchMedia('(min-width: 768px)').matches
 
@@ -131,7 +136,7 @@ export default function Map({ venues, sessions, filters, selectedId, onSelect, o
         data: { type: 'FeatureCollection', features: [] },
         cluster: true,
         clusterRadius: 52,
-        clusterMaxZoom: 13,
+        clusterMaxZoom: CLUSTER_MAX_ZOOM,
         clusterProperties: {
           beach: ['+', ['case', ['==', ['get', 'type'], 'beach'], 1, 0]],
           grass: ['+', ['case', ['==', ['get', 'type'], 'grass'], 1, 0]],
@@ -233,9 +238,9 @@ export default function Map({ venues, sessions, filters, selectedId, onSelect, o
     const desktop = isDesktop()
     map.easeTo({
       center: [venue.lng, venue.lat],
-      zoom: Math.max(map.getZoom(), 13.6),
-      // Keep the pin clear of the venue card (bottom sheet on phones, left card on desktop).
-      offset: desktop ? [120, 0] : [0, -Math.round(window.innerHeight * 0.2)],
+      zoom: Math.max(map.getZoom(), SELECT_ZOOM),
+      // Keep the pin clear of the venue card: beside it on desktop, in the middle of the space above it on phones.
+      offset: desktop ? [120, 0] : [0, HALF_PIN - PHONE_CARD_SPACE / 2],
       duration: 700,
     })
   }, [selectedId, loaded, venues])

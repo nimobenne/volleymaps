@@ -138,7 +138,8 @@ export default function HomeClient({ venues, sessions }: HomeClientProps) {
           style={{ background: 'radial-gradient(ellipse 120% 100% at 50% -40%, oklch(0.13 0.008 65 / 70%), oklch(0.82 0.17 75 / 6%) 45%, transparent 75%)' }}
         />
         <motion.div
-          className="pointer-events-auto absolute left-1/2 top-3 z-10 flex w-[calc(100vw-1rem)] -translate-x-1/2 flex-col items-center gap-2 sm:w-auto"
+          // Phones have no room for this bar, the picked pin and its card together.
+          className={`pointer-events-auto absolute left-1/2 top-3 z-10 flex w-[calc(100vw-1rem)] -translate-x-1/2 flex-col items-center gap-2 sm:w-auto ${visibleSelected ? 'max-md:hidden' : ''}`}
           initial={{ opacity: 0, y: -12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1], delay: 0.15 }}
