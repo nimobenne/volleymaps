@@ -10,7 +10,7 @@ VolleyMaps helps people find pickup volleyball games around Toronto. Browse game
 
 - Next.js and TypeScript
 - Neon Postgres
-- MapLibre GL JS with CartoDB Voyager map tiles
+- MapLibre GL JS with OpenFreeMap map tiles
 - Tailwind CSS and shadcn/ui
 - Vercel
 

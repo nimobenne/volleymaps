@@ -1,6 +1,6 @@
 export const DEFAULT_CENTER: [number, number] = [-79.3832, 43.6532] // Toronto
 export const DEFAULT_ZOOM = 11
 
-// CartoDB Voyager — colorful, warm, free, no token
+// OpenFreeMap Bright: free, no key, commercial use allowed. The still map uses the same style.
 // Parks = green, water = blue, roads = warm tones
-export const MAP_STYLE = 'https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json'
+export const MAP_STYLE = 'https://tiles.openfreemap.org/styles/bright'
