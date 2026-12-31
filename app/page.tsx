@@ -9,8 +9,9 @@ import type { GameSession, Venue } from '@/types'
 export default async function HomePage() {
   let venues: Venue[]
   let sessions: GameSession[]
+  let planned: GameSession[]
   try {
-    ;({ venues, sessions } = await getApprovedVenuesAndSessions())
+    ;({ venues, sessions, planned } = await getApprovedVenuesAndSessions())
   } catch (error) {
     if (error instanceof PublicDataError) return <DataLoadError />
     throw error
@@ -27,7 +28,7 @@ export default async function HomePage() {
     <>
       <div className="h-[calc(100dvh-3.25rem)] overflow-hidden md:h-[calc(100dvh-5.75rem)]">
         <h1 className="sr-only">Find pickup volleyball games in Toronto</h1>
-        <HomeClient venues={venues} sessions={sessions} />
+        <HomeClient venues={venues} sessions={sessions} planned={planned} />
       </div>
 
       <section className="mx-auto max-w-5xl space-y-8 px-4 pt-12 pb-48 md:py-16" aria-labelledby="toronto-volleyball-heading">

@@ -3,8 +3,10 @@ import { SITE_URL } from '@/lib/site'
 
 const BY_DAY = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA']
 
-function nextOccurrence(dayOfWeek: number): string {
-  const now = new Date()
+function nextOccurrence(dayOfWeek: number, seasonStart?: string | null): string {
+  // A season still to come counts from the day before it opens.
+  const opens = seasonStart ? new Date(`${seasonStart}T17:00:00Z`).getTime() - 86_400_000 : 0
+  const now = new Date(Math.max(Date.now(), opens))
   const todayDow = new Date(now.toLocaleString('en-US', { timeZone: 'America/Toronto' })).getDay()
   const daysAhead = ((dayOfWeek - todayDow + 7) % 7) || 7
   const target = new Date(now)
@@ -15,7 +17,7 @@ function nextOccurrence(dayOfWeek: number): string {
 export function buildCalendarUrls(session: GameSession, venue: Venue) {
   const dateStr =
     session.specific_date ??
-    (session.day_of_week != null ? nextOccurrence(session.day_of_week) : new Date().toISOString().slice(0, 10))
+    (session.day_of_week != null ? nextOccurrence(session.day_of_week, session.season_start) : new Date().toISOString().slice(0, 10))
 
   const startDt = `${dateStr.replace(/-/g, '')}T${session.start_time.replace(':', '')}00`
   const endDt   = `${dateStr.replace(/-/g, '')}T${session.end_time.replace(':', '')}00`

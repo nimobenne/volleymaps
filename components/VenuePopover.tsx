@@ -6,7 +6,7 @@ import Image from 'next/image'
 import { motion, type PanInfo } from 'motion/react'
 import { X, MapPin, ExternalLink, ArrowRight, Navigation } from 'lucide-react'
 import type { Venue, GameSession } from '@/types'
-import { getAllSessionsSorted, hasEnded, DAY_NAMES_FULL } from '@/lib/sessions'
+import { getAllSessionsSorted, getNextGames, hasEnded } from '@/lib/sessions'
 import { isNewVenue, getVenueColor, getVenueLabel } from '@/lib/utils'
 import SessionRow from './SessionRow'
 import WeatherChip from './WeatherChip'
@@ -20,10 +20,12 @@ interface VenuePopoverProps {
 
 
 export default function VenuePopover({ venue, sessions, onClose }: VenuePopoverProps) {
-  const { today, upcoming } = getAllSessionsSorted(sessions)
+  const { today } = getAllSessionsSorted(sessions)
   const todayLeft = today.filter(s => !hasEnded(s))
-  const nextDay = upcoming[0]?.day_of_week
-  const nextGames = nextDay != null ? upcoming.filter(s => s.day_of_week === nextDay).slice(0, 2) : upcoming.slice(0, 1)
+  const { date: nextDate, games: nextGames } = getNextGames(sessions)
+  const nextLabel = nextDate
+    ? new Date(`${nextDate}T12:00:00Z`).toLocaleDateString('en-CA', { weekday: 'long', month: 'short', day: 'numeric', timeZone: 'UTC' })
+    : 'game'
   const venueColor = getVenueColor(venue.type)
   const closeRef = useRef<HTMLButtonElement>(null)
 
@@ -108,7 +110,7 @@ export default function VenuePopover({ venue, sessions, onClose }: VenuePopoverP
           <div className="mb-3">
             <p className="mb-1 text-xs font-bold text-muted-foreground">
               {today.length > 0 ? 'Done for today · next ' : 'Next '}
-              {nextDay != null ? DAY_NAMES_FULL[nextDay] : 'game'}
+              {nextLabel}
             </p>
             {nextGames.map(s => (
               <SessionRow key={s.id} session={s} venue={venue} showVenueName={false} />

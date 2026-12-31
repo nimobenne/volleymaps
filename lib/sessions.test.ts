@@ -9,8 +9,10 @@ import {
   hasEnded,
   minutesUntilStart,
   formatStartsIn,
+  getNextGames,
 } from './sessions'
-import type { GameSession } from '@/types'
+import type { GameSession, Venue } from '@/types'
+import { buildCalendarUrls } from './calendar'
 
 function makeSession(overrides: Partial<GameSession> = {}): GameSession {
   return {
@@ -149,5 +151,43 @@ describe('minutesUntilStart / formatStartsIn', () => {
     expect(formatStartsIn(40)).toBe('in 40 min')
     expect(formatStartsIn(135)).toBe('in 2h 15m')
     expect(formatStartsIn(120)).toBe('in 2h')
+  })
+})
+
+describe('getNextGames', () => {
+  // 2026-12-30 23:30 UTC = Wednesday 18:30 EST
+  const now = '2026-12-30T23:30:00Z'
+  const weekly = (o: Partial<GameSession>) => makeSession({ recurring: true, day_of_week: 3, start_time: '12:00', end_time: '14:00', ...o })
+  const next = (...sessions: GameSession[]) => {
+    setTorontoNow(now)
+    const { date, games } = getNextGames(sessions)
+    return [date, ...games.map(s => s.id)]
+  }
+
+  it('brings a weekly game that ended today back next week', () => {
+    expect(next(weekly({ id: 'w' }))).toEqual(['2027-01-06', 'w'])
+  })
+
+  it('picks the earliest date, so a one-off beats a later weekly game', () => {
+    const oneOff = makeSession({ id: 'one-off', specific_date: '2027-01-02' })
+    expect(next(weekly({ id: 'w' }), weekly({ id: 'tue', day_of_week: 2 }), oneOff)).toEqual(['2027-01-02', 'one-off'])
+  })
+
+  it('waits for the season to start, even on the game weekday', () => {
+    const planned = weekly({ id: 'planned', start_time: '20:00', end_time: '22:00', season_start: '2027-01-11' })
+    expect(next(planned)).toEqual(['2027-01-13', 'planned'])
+    expect(getAllSessionsSorted([planned]).today).toEqual([])
+  })
+
+  it('has nothing once the season or the one-off is over', () => {
+    expect(next(weekly({ season_end: '2026-12-30' }), makeSession({ specific_date: '2026-12-30', start_time: '12:00', end_time: '14:00' }))).toEqual([null])
+  })
+})
+
+describe('buildCalendarUrls', () => {
+  it('starts a not-yet-open weekly game inside its season', () => {
+    setTorontoNow('2026-12-30T23:30:00Z')
+    const s = makeSession({ recurring: true, day_of_week: 3, season_start: '2027-01-13' })
+    expect(buildCalendarUrls(s, { address: 'x' } as Venue).icsUri).toContain('20270113T180000')
   })
 })

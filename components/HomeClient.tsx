@@ -20,6 +20,8 @@ const Map = dynamic(() => import('./Map'), { ssr: false })
 interface HomeClientProps {
   venues: Venue[]
   sessions: GameSession[]
+  /** Not-yet-started seasons, for the venue card only. */
+  planned: GameSession[]
 }
 
 // ── ?venue=<slug> as an external store: shareable, and SSR renders "none" ──
@@ -38,7 +40,7 @@ const SHEET_PEEK = 88
 const NAV_H = 56
 const SPRING = { type: 'spring', stiffness: 380, damping: 38, mass: 0.9 } as const
 
-export default function HomeClient({ venues, sessions }: HomeClientProps) {
+export default function HomeClient({ venues, sessions, planned }: HomeClientProps) {
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('all')
   const [skillFilter, setSkillFilter] = useState<SkillFilter>('all')
   const [dayFilter, setDayFilter] = useState<DayFilter>('all')
@@ -236,7 +238,7 @@ export default function HomeClient({ venues, sessions }: HomeClientProps) {
             <VenuePopover
               key={visibleSelected.id}
               venue={visibleSelected}
-              sessions={sessions.filter(s => s.venue_id === visibleSelected.id)}
+              sessions={[...sessions, ...planned].filter(s => s.venue_id === visibleSelected.id)}
               onClose={() => select(null)}
             />
           )}

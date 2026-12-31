@@ -1,4 +1,5 @@
 import { GameSession } from '@/types'
+import { nextOccurrence } from './schedule'
 
 const TZ = 'America/Toronto'
 
@@ -28,6 +29,8 @@ function getTorontoNow(): { minutes: number; dayOfWeek: number; dateStr: string 
 export function isToday(session: GameSession): boolean {
   const { dayOfWeek, dateStr } = getTorontoNow()
   if (session.specific_date) return session.specific_date === dateStr
+  if (session.season_start && session.season_start > dateStr) return false
+  if (session.season_end && session.season_end < dateStr) return false
   if (session.recurring && session.day_of_week != null) return session.day_of_week === dayOfWeek
   return false
 }
@@ -116,4 +119,25 @@ export const DAY_NAMES_FULL = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thur
 function timeToMinutes(time: string): number {
   const [h, m] = time.split(':').map(Number)
   return h * 60 + m
+}
+
+/** The map card's "next game" block: the earliest date still to come, up to two games. */
+export function getNextGames(sessions: GameSession[]): { date: string | null; games: GameSession[] } {
+  const { dateStr } = getTorontoNow()
+  // Noon Toronto tomorrow: where to look once today's game is over.
+  const tomorrow = new Date(`${dateStr}T17:00:00Z`)
+  tomorrow.setUTCDate(tomorrow.getUTCDate() + 1)
+
+  const dated = sessions.flatMap(session => {
+    let date = nextOccurrence(session)?.date
+    if (date === dateStr && hasEnded(session)) date = nextOccurrence(session, tomorrow)?.date
+    return date ? [{ session, date }] : []
+  }).sort((a, b) => a.date.localeCompare(b.date) || a.session.start_time.localeCompare(b.session.start_time))
+
+  if (dated.length === 0) {
+    // A one-off with no date at all still gets listed, undated.
+    return { date: null, games: sessions.filter(s => !s.specific_date && s.day_of_week == null).slice(0, 1) }
+  }
+  const { date } = dated[0]
+  return { date, games: dated.filter(d => d.date === date).slice(0, 2).map(d => d.session) }
 }

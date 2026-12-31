@@ -19,7 +19,7 @@ describe('public data reads', () => {
   it('returns empty results when successful queries find no rows', async () => {
     dbResult.mockResolvedValue({ data: [], error: null })
 
-    await expect(getApprovedVenuesAndSessions()).resolves.toEqual({ venues: [], sessions: [] })
+    await expect(getApprovedVenuesAndSessions()).resolves.toEqual({ venues: [], sessions: [], planned: [] })
     await expect(getVenueBySlug('missing')).resolves.toBeNull()
   })
 

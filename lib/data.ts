@@ -48,19 +48,30 @@ export async function getVenues(): Promise<Venue[]> {
   return (data ?? []) as Venue[]
 }
 
-export async function getSessions(): Promise<GameSession[]> {
+async function readSessions(): Promise<GameSession[]> {
   if (mockMode()) return MOCK_SESSIONS
   const { data, error } = await dbResult<GameSession>('SELECT s.* FROM game_sessions s JOIN venues v ON v.id = s.venue_id WHERE v.approved = true ORDER BY s.start_time')
   throwOnQueryError(error)
-  return ((data ?? []) as GameSession[]).filter(sess => isInSeason(sess))
+  return (data ?? []) as GameSession[]
+}
+
+export async function getSessions(): Promise<GameSession[]> {
+  return (await readSessions()).filter(sess => isInSeason(sess))
 }
 
 // Homepage data: venues plus only the sessions belonging to an approved
 // venue — unapproved-venue sessions must never reach the client.
-export async function getApprovedVenuesAndSessions(): Promise<{ venues: Venue[]; sessions: GameSession[] }> {
-  const [venues, allSessions] = await Promise.all([getVenues(), getSessions()])
+// `planned` = seasons that have not started: only the map card's "next game" reads them.
+export async function getApprovedVenuesAndSessions(): Promise<{ venues: Venue[]; sessions: GameSession[]; planned: GameSession[] }> {
+  const [venues, allSessions] = await Promise.all([getVenues(), readSessions()])
   const approvedVenueIds = new Set(venues.map(v => v.id))
-  return { venues, sessions: allSessions.filter(s => approvedVenueIds.has(s.venue_id)) }
+  const approved = allSessions.filter(s => approvedVenueIds.has(s.venue_id))
+  const today = torontoToday()
+  return {
+    venues,
+    sessions: approved.filter(s => isInSeason(s, today)),
+    planned: approved.filter(s => s.season_start != null && s.season_start > today && (!s.season_end || s.season_end >= today)),
+  }
 }
 
 export async function getVenueBySlug(slug: string): Promise<Venue | null> {
