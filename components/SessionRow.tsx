@@ -69,7 +69,8 @@ export default function SessionRow({ session, venue, showVenueName = true, dimme
   const isOneTime = !session.recurring && !!session.specific_date
   const ages = ageLimit(session.notes)
 
-  const { googleUrl, icsUri } = buildCalendarUrls(session, venue)
+  // After mount only: cached HTML would keep the links from the day it was built.
+  const calendar = mounted ? buildCalendarUrls(session, venue) : null
   const { count: rsvpCount } = useRsvpState(session.id)
   const shareUrl = `${SITE_URL}/venues/${venue.slug}#session-${session.id}`
   const shareText = rsvpCount && rsvpCount > 0
@@ -209,21 +210,25 @@ export default function SessionRow({ session, venue, showVenueName = true, dimme
           <div className="flex flex-wrap items-center gap-2 pt-0.5">
             <RsvpButton sessionId={session.id} />
             <ShareButton url={shareUrl} text={shareText} compact />
-            <a
-              href={googleUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded"
-            >
-              <CalendarPlus className="h-3.5 w-3.5" /> Google
-            </a>
-            <a
-              href={icsUri}
-              download={`${session.title.replace(/\s+/g, '-').toLowerCase()}.ics`}
-              className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded"
-            >
-              <CalendarPlus className="h-3.5 w-3.5" /> iCal
-            </a>
+            {calendar && (
+              <>
+                <a
+                  href={calendar.googleUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded"
+                >
+                  <CalendarPlus className="h-3.5 w-3.5" /> Google
+                </a>
+                <a
+                  href={calendar.icsUri}
+                  download={`${session.title.replace(/\s+/g, '-').toLowerCase()}.ics`}
+                  className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded"
+                >
+                  <CalendarPlus className="h-3.5 w-3.5" /> iCal
+                </a>
+              </>
+            )}
             {session.contact_link && (
               <a
                 href={session.contact_link}

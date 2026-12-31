@@ -131,16 +131,19 @@ function timeToMinutes(time: string): number {
   return h * 60 + m
 }
 
+/** The next game still to be played: today's until it ends, then the one after. Null when none is left. */
+export function nextUnfinished(session: GameSession): ReturnType<typeof nextOccurrence> {
+  if (!hasEnded(session)) return nextOccurrence(session)
+  // Noon Toronto tomorrow.
+  const tomorrow = new Date(`${getTorontoNow().dateStr}T17:00:00Z`)
+  tomorrow.setUTCDate(tomorrow.getUTCDate() + 1)
+  return nextOccurrence(session, tomorrow)
+}
+
 /** The map card's "next game" block: the earliest date still to come, up to two games. */
 export function getNextGames(sessions: GameSession[]): { date: string | null; games: GameSession[] } {
-  const { dateStr } = getTorontoNow()
-  // Noon Toronto tomorrow: where to look once today's game is over.
-  const tomorrow = new Date(`${dateStr}T17:00:00Z`)
-  tomorrow.setUTCDate(tomorrow.getUTCDate() + 1)
-
   const dated = sessions.flatMap(session => {
-    let date = nextOccurrence(session)?.date
-    if (date === dateStr && hasEnded(session)) date = nextOccurrence(session, tomorrow)?.date
+    const date = nextUnfinished(session)?.date
     return date ? [{ session, date }] : []
   }).sort((a, b) => a.date.localeCompare(b.date) || a.session.start_time.localeCompare(b.session.start_time))
 

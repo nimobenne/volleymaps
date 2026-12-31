@@ -1,23 +1,25 @@
 import { GameSession, Venue } from '@/types'
 import { SITE_URL } from '@/lib/site'
+import { torontoOffset } from '@/lib/schedule'
+import { nextUnfinished } from '@/lib/sessions'
 
 const BY_DAY = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA']
 
-function nextOccurrence(dayOfWeek: number, seasonStart?: string | null): string {
-  // A season still to come counts from the day before it opens.
-  const opens = seasonStart ? new Date(`${seasonStart}T17:00:00Z`).getTime() - 86_400_000 : 0
-  const now = new Date(Math.max(Date.now(), opens))
-  const todayDow = new Date(now.toLocaleString('en-US', { timeZone: 'America/Toronto' })).getDay()
-  const daysAhead = ((dayOfWeek - todayDow + 7) % 7) || 7
-  const target = new Date(now)
-  target.setDate(target.getDate() + daysAhead)
-  return target.toISOString().slice(0, 10)
-}
-
+/** Links for the next real game; null when there is none to put in a calendar. */
 export function buildCalendarUrls(session: GameSession, venue: Venue) {
-  const dateStr =
-    session.specific_date ??
-    (session.day_of_week != null ? nextOccurrence(session.day_of_week, session.season_start) : new Date().toISOString().slice(0, 10))
+  const next = nextUnfinished(session)
+  if (!next) return null
+  const dateStr = next.date
+
+  let rrule: string | null = null
+  if (session.recurring && session.day_of_week != null) {
+    rrule = `RRULE:FREQ=WEEKLY;BYDAY=${BY_DAY[session.day_of_week]}`
+    if (session.season_end) {
+      // UNTIL has to be in UTC: the last second of the season's last day in Toronto.
+      const until = new Date(`${session.season_end}T23:59:59${torontoOffset(session.season_end)}`)
+      rrule += `;UNTIL=${until.toISOString().replace(/[-:]|\.\d{3}/g, '')}`
+    }
+  }
 
   const startDt = `${dateStr.replace(/-/g, '')}T${session.start_time.replace(':', '')}00`
   const endDt   = `${dateStr.replace(/-/g, '')}T${session.end_time.replace(':', '')}00`
@@ -32,12 +34,11 @@ export function buildCalendarUrls(session: GameSession, venue: Venue) {
     action: 'TEMPLATE',
     text: session.title,
     dates: `${startDt}/${endDt}`,
+    ctz: 'America/Toronto',
     details,
     location,
   })
-  if (session.recurring && session.day_of_week != null) {
-    params.set('recur', `RRULE:FREQ=WEEKLY;BYDAY=${BY_DAY[session.day_of_week]}`)
-  }
+  if (rrule) params.set('recur', rrule)
   const googleUrl = `https://calendar.google.com/calendar/render?${params}`
 
   const icsLines = [
@@ -53,9 +54,7 @@ export function buildCalendarUrls(session: GameSession, venue: Venue) {
     `SUMMARY:${session.title}`,
     `LOCATION:${location}`,
     `DESCRIPTION:${details.replace(/\n/g, '\\n')}`,
-    session.recurring && session.day_of_week != null
-      ? `RRULE:FREQ=WEEKLY;BYDAY=${BY_DAY[session.day_of_week]}`
-      : null,
+    rrule,
     'END:VEVENT',
     'END:VCALENDAR',
   ].filter(Boolean).join('\r\n')

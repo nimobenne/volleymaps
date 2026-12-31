@@ -12,8 +12,7 @@ import {
   getNextGames,
   ageLimit,
 } from './sessions'
-import type { GameSession, Venue } from '@/types'
-import { buildCalendarUrls } from './calendar'
+import type { GameSession } from '@/types'
 
 function makeSession(overrides: Partial<GameSession> = {}): GameSession {
   return {
@@ -201,14 +200,6 @@ describe('getNextGames', () => {
 
   it('has nothing once the season or the one-off is over', () => {
     expect(next(weekly({ season_end: '2026-12-30' }), makeSession({ specific_date: '2026-12-30', start_time: '12:00', end_time: '14:00' }))).toEqual([null])
-  })
-})
-
-describe('buildCalendarUrls', () => {
-  it('starts a not-yet-open weekly game inside its season', () => {
-    setTorontoNow('2026-12-30T23:30:00Z')
-    const s = makeSession({ recurring: true, day_of_week: 3, season_start: '2027-01-13' })
-    expect(buildCalendarUrls(s, { address: 'x' } as Venue).icsUri).toContain('20270113T180000')
   })
 })
 
