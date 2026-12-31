@@ -93,9 +93,16 @@ describe('matchesFilters', () => {
     it('drops a weekday under the weekend filter', () => {
       expect(matchesFilters(session({ day_of_week: 3 }), venue(), f({ day: 'weekend' }))).toBe(false)
     })
-    it('drops a one-off with no day_of_week under the weekend filter', () => {
-      const oneOff = session({ recurring: false, day_of_week: undefined, specific_date: '2026-10-03' })
-      expect(matchesFilters(oneOff, venue(), f({ day: 'weekend' }))).toBe(false)
+    it('keeps a dated game only on the coming weekend, in Toronto time', () => {
+      const shows = (date: string) => matchesFilters(
+        session({ recurring: false, day_of_week: undefined, specific_date: date }), venue(), f({ day: 'weekend' }))
+      freezeToWednesday()
+      expect([shows('2026-10-03'), shows('2026-10-04'), shows('2026-10-02'), shows('2026-10-10')])
+        .toEqual([true, true, false, false])
+      vi.setSystemTime(new Date('2026-10-03T16:00:00Z')) // Saturday noon
+      expect([shows('2026-10-03'), shows('2026-10-04'), shows('2026-10-10')]).toEqual([true, true, false])
+      vi.setSystemTime(new Date('2026-10-05T02:00:00Z')) // Sunday 10 PM, already Monday in UTC
+      expect([shows('2026-10-04'), shows('2026-10-10')]).toEqual([true, false])
     })
     it('matches a one-off by its specific date under the today filter', () => {
       freezeToWednesday()

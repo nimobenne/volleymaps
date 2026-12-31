@@ -35,6 +35,18 @@ export function isToday(session: GameSession): boolean {
   return false
 }
 
+/** Weekly: a Saturday or Sunday game. Dated: only on the coming (or current) weekend. */
+export function isWeekend(session: GameSession): boolean {
+  const date = session.specific_date
+  const day = date ? new Date(`${date}T12:00:00Z`).getUTCDay() : session.day_of_week
+  if (day !== 0 && day !== 6) return false
+  if (!date) return true
+  const { dayOfWeek, dateStr } = getTorontoNow()
+  const sunday = new Date(`${dateStr}T12:00:00Z`)
+  sunday.setUTCDate(sunday.getUTCDate() + (7 - dayOfWeek) % 7)
+  return date >= dateStr && date <= sunday.toISOString().slice(0, 10)
+}
+
 export function getTodaysSessions(sessions: GameSession[]): GameSession[] {
   return sessions.filter(isToday).sort((a, b) => a.start_time.localeCompare(b.start_time))
 }

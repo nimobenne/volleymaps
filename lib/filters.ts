@@ -1,5 +1,5 @@
 import type { GameSession, Venue, TypeFilter, SkillFilter, DayFilter, CostFilter } from '@/types'
-import { isToday } from './sessions'
+import { isToday, isWeekend } from './sessions'
 
 // The single filter predicate for public session lists.
 //
@@ -23,10 +23,6 @@ export const DEFAULT_FILTERS: SessionFilters = {
   day: 'all',
   cost: 'all',
   query: '',
-}
-
-function isWeekend(dayOfWeek?: number): boolean {
-  return dayOfWeek === 0 || dayOfWeek === 6
 }
 
 function matchesQuery(session: GameSession, venue: Venue, query: string): boolean {
@@ -56,7 +52,7 @@ export function matchesFilters(
   }
 
   if (filters.day === 'today' && !isToday(session)) return false
-  if (filters.day === 'weekend' && !isWeekend(session.day_of_week)) return false
+  if (filters.day === 'weekend' && !isWeekend(session)) return false
 
   // `unknown` means nobody has confirmed the price. It is a data gap, so it
   // must fall out of both buckets rather than quietly counting as free.
