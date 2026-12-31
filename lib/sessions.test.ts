@@ -95,6 +95,25 @@ describe('getAllSessionsSorted', () => {
     expect(today.map(s => s.id)).toEqual(['today'])
     expect(upcoming.map(s => s.id)).toEqual(['in-1-day', 'in-2-days', 'one-off'])
   })
+  it('orders dated games by date with the weekly ones, and holds back those a week or more away', () => {
+    setTorontoNow('2026-12-30T23:30:00Z') // Wednesday 18:30 EST
+    const weekly = (id: string, day_of_week: number, o: Partial<GameSession> = {}) => makeSession({ id, recurring: true, day_of_week, ...o })
+    const dated = (id: string, specific_date: string) => makeSession({ id, specific_date })
+    const { today, upcoming, later } = getAllSessionsSorted([
+      makeSession({ id: 'undated' }),
+      weekly('sat', 6),
+      dated('far', '2027-01-20'),
+      dated('thu', '2026-12-31'),
+      dated('next-wed', '2027-01-06'),
+      dated('tue', '2027-01-05'),
+      dated('tonight', '2026-12-30'),
+      dated('over', '2026-12-29'),
+      weekly('season-over', 5, { season_end: '2026-12-31' }),
+    ])
+    expect(today.map(s => s.id)).toEqual(['tonight'])
+    expect(upcoming.map(s => s.id)).toEqual(['thu', 'sat', 'tue', 'undated'])
+    expect(later.map(s => s.id)).toEqual(['next-wed', 'far'])
+  })
 })
 
 describe('isLiveNow / isStartingSoon', () => {

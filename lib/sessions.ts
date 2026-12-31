@@ -41,9 +41,15 @@ export function getTodaysSessions(sessions: GameSession[]): GameSession[] {
 
 export function getAllSessionsSorted(sessions: GameSession[]): {
   today: GameSession[]
+  /** The six days after today, by date; games with no day or date come last. */
   upcoming: GameSession[]
+  /** A week or more away, where a weekday name alone would point at the wrong week. */
+  later: GameSession[]
 } {
-  const { dayOfWeek } = getTorontoNow()
+  const { dateStr } = getTorontoNow()
+  const weekAhead = new Date(`${dateStr}T12:00:00Z`)
+  weekAhead.setUTCDate(weekAhead.getUTCDate() + 7)
+  const laterFrom = weekAhead.toISOString().slice(0, 10)
 
   // Finished games sink below the ones you can still make; order within each
   // group stays chronological.
@@ -55,19 +61,23 @@ export function getAllSessionsSorted(sessions: GameSession[]): {
       return a.start_time.localeCompare(b.start_time)
     })
 
-  const upcoming = sessions
+  // A dated or weekly game with nothing left to play (past date, season over) is
+  // dropped. An empty date means "no day or date", and sorts last.
+  const ahead = sessions
     .filter(s => !isToday(s))
-    .sort((a, b) => {
-      if (a.day_of_week == null && b.day_of_week == null) return a.start_time.localeCompare(b.start_time)
-      if (a.day_of_week == null) return 1
-      if (b.day_of_week == null) return -1
-      const daysA = ((a.day_of_week - dayOfWeek + 7) % 7) || 7
-      const daysB = ((b.day_of_week - dayOfWeek + 7) % 7) || 7
-      if (daysA !== daysB) return daysA - daysB
-      return a.start_time.localeCompare(b.start_time)
+    .flatMap(session => {
+      if (!session.specific_date && session.day_of_week == null) return [{ session, date: '' }]
+      const date = session.specific_date ?? nextOccurrence(session)?.date
+      return date && date > dateStr ? [{ session, date }] : []
     })
+    .sort((a, b) =>
+      (a.date || '9999').localeCompare(b.date || '9999') || a.session.start_time.localeCompare(b.session.start_time))
 
-  return { today, upcoming }
+  return {
+    today,
+    upcoming: ahead.filter(a => a.date < laterFrom).map(a => a.session),
+    later: ahead.filter(a => a.date >= laterFrom).map(a => a.session),
+  }
 }
 
 export function isLiveNow(session: GameSession): boolean {

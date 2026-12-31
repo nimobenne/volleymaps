@@ -5,7 +5,7 @@ import dynamic from 'next/dynamic'
 import { AnimatePresence, motion, animate, useDragControls, useMotionValue, type PanInfo } from 'motion/react'
 import { ChevronUp, SearchX } from 'lucide-react'
 import type { Venue, GameSession, TypeFilter, SkillFilter, DayFilter, CostFilter } from '@/types'
-import { getTodaysSessions, hasEnded } from '@/lib/sessions'
+import { getAllSessionsSorted, getTodaysSessions, hasEnded } from '@/lib/sessions'
 import { matchesFilters, type SessionFilters } from '@/lib/filters'
 import { useMounted, useNowTick } from '@/lib/hooks'
 import Filters from './Filters'
@@ -111,6 +111,9 @@ export default function HomeClient({ venues, sessions, planned }: HomeClientProp
   void tick
   const todayLeft = mounted ? getTodaysSessions(matching).filter(s => !hasEnded(s)).length : 0
   const totalCount = matching.length
+  // Narrower than totalCount: the list puts games a week or more away under "Later".
+  const week = mounted ? getAllSessionsSorted(matching) : null
+  const weekCount = week ? week.today.length + week.upcoming.length : 0
 
   // ── Phone sheet: drag the handle; springs between peek / open / hidden ──
   const sheetH = Math.round(viewportH * 0.72)
@@ -289,7 +292,7 @@ export default function HomeClient({ venues, sessions, planned }: HomeClientProp
                     <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
                   </span>
                 )}
-                {totalCount > 0 && <span className="text-xs text-muted-foreground">{totalCount} this week</span>}
+                {weekCount > 0 && <span className="text-xs text-muted-foreground">{weekCount} this week</span>}
               </div>
               <motion.span animate={{ rotate: sheetOpen ? 180 : 0 }} transition={SPRING}>
                 <ChevronUp className="h-4 w-4 text-muted-foreground" />

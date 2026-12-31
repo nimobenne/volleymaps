@@ -64,9 +64,10 @@ export default function LiveFeed({ venues, sessions, filters, userCoords, onClea
   }
   const byDistance = (list: GameSession[]) => (nearest ? [...list].sort((a, b) => venueDist(a) - venueDist(b)) : list)
 
-  const { today, upcoming } = getAllSessionsSorted(filtered)
+  const { today, upcoming, later } = getAllSessionsSorted(filtered)
   const todaySorted = byDistance(today)
   const upcomingSorted = byDistance(upcoming)
+  const laterSorted = byDistance(later)
 
   const liveCount = today.filter(isLiveNow).length
   const soonCount = today.filter(s => !isLiveNow(s) && isStartingSoon(s)).length
@@ -80,11 +81,14 @@ export default function LiveFeed({ venues, sessions, filters, userCoords, onClea
   const upcomingByDay: { label: string; sessions: GameSession[] }[] = []
   if (!nearest) {
     for (const s of upcomingSorted) {
-      const label = s.day_of_week != null ? DAY_SHORT[s.day_of_week] : 'Flexible'
+      const day = s.specific_date ? new Date(`${s.specific_date}T12:00:00Z`).getUTCDay() : s.day_of_week
+      const label = day != null ? DAY_SHORT[day] : 'Flexible'
       const existing = upcomingByDay.find(g => g.label === label)
       if (existing) existing.sessions.push(s)
       else upcomingByDay.push({ label, sessions: [s] })
     }
+    // Each row shows its own date.
+    if (laterSorted.length > 0) upcomingByDay.push({ label: 'Later', sessions: laterSorted })
   }
 
   let row = 0
@@ -194,12 +198,15 @@ export default function LiveFeed({ venues, sessions, filters, userCoords, onClea
             </div>
 
             {nearest ? (
-              upcomingSorted.length > 0 && (
-                <div className="mt-2">
-                  <p className="pb-1 pt-4 text-xs font-bold text-muted-foreground/70">This week · nearest first</p>
-                  {upcomingSorted.map(s => renderRow(s))}
+              [
+                { label: 'This week', list: upcomingSorted },
+                { label: 'Later', list: laterSorted },
+              ].map(({ label, list }) => list.length > 0 && (
+                <div key={label} className="mt-2">
+                  <p className="pb-1 pt-4 text-xs font-bold text-muted-foreground/70">{label} · nearest first</p>
+                  {list.map(s => renderRow(s))}
                 </div>
-              )
+              ))
             ) : (
               upcomingByDay.map(({ label, sessions: daySessions }) => (
                 <div key={label} className="mt-2">
