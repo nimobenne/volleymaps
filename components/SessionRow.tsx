@@ -4,7 +4,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react'
 import Link from 'next/link'
 import { AnimatePresence, motion } from 'motion/react'
 import { GameSession, Venue } from '@/types'
-import { formatTime, isLiveNow, isStartingSoon, hasEnded, minutesUntilStart, formatStartsIn } from '@/lib/sessions'
+import { ageLimit, formatTime, isLiveNow, isStartingSoon, hasEnded, minutesUntilStart, formatStartsIn } from '@/lib/sessions'
 import { buildCalendarUrls } from '@/lib/calendar'
 import { getVenueLabel } from '@/lib/utils'
 import { useMounted } from '@/lib/hooks'
@@ -67,6 +67,7 @@ export default function SessionRow({ session, venue, showVenueName = true, dimme
   const ended = mounted && hasEnded(session)
   const startsIn = soon ? minutesUntilStart(session) : null
   const isOneTime = !session.recurring && !!session.specific_date
+  const ages = ageLimit(session.notes)
 
   const { googleUrl, icsUri } = buildCalendarUrls(session, venue)
   const { count: rsvpCount } = useRsvpState(session.id)
@@ -101,7 +102,7 @@ export default function SessionRow({ session, venue, showVenueName = true, dimme
         type="button"
         onClick={() => setToggled(!open)}
         aria-expanded={open}
-        aria-label={`${session.title} at ${venue.name}, ${formatTime(session.start_time)} to ${formatTime(session.end_time)}${live ? ', on now' : ended ? ', ended' : ''}`}
+        aria-label={`${session.title} at ${venue.name}, ${formatTime(session.start_time)} to ${formatTime(session.end_time)}${ages ? `, ${ages.replace(/(\d+)\+/, '$1 and up')} only` : ''}${live ? ', on now' : ended ? ', ended' : ''}`}
         className="group/row -mx-2 flex w-[calc(100%+1rem)] items-start gap-2 rounded-lg px-2 py-2.5 text-left transition-colors hover:bg-white/[0.03] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
       >
         <span aria-hidden className="mt-[7px] shrink-0">
@@ -160,6 +161,8 @@ export default function SessionRow({ session, venue, showVenueName = true, dimme
               />
             </span>
           </span>
+          {/* Its own line, so a narrow screen never cuts it off. */}
+          {ages && <span className="mt-0.5 block text-xs font-bold text-primary">{ages} only</span>}
         </span>
       </button>
 

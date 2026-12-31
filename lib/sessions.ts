@@ -141,3 +141,12 @@ export function getNextGames(sessions: GameSession[]): { date: string | null; ga
   const { date } = dated[0]
   return { date, games: dated.filter(d => d.date === date).slice(0, 2).map(d => d.session) }
 }
+
+// Who a game is limited to, read from the wording the city sync and the TPASC
+// rows already store. A plain adult game (16+ to 19+) has none.
+export function ageLimit(notes: string | null | undefined): string | null {
+  const range = notes?.match(/\bAges (\d+) to (\d+)\b/)
+  if (range) return `Ages ${range[1]} to ${range[2]}`
+  const min = Number(notes?.match(/(?:City of Toronto drop-in\.|\bSeniors) (\d+)\+/)?.[1])
+  return min > 19 ? `Ages ${min}+` : null
+}

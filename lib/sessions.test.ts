@@ -10,6 +10,7 @@ import {
   minutesUntilStart,
   formatStartsIn,
   getNextGames,
+  ageLimit,
 } from './sessions'
 import type { GameSession, Venue } from '@/types'
 import { buildCalendarUrls } from './calendar'
@@ -189,5 +190,20 @@ describe('buildCalendarUrls', () => {
     setTorontoNow('2026-12-30T23:30:00Z')
     const s = makeSession({ recurring: true, day_of_week: 3, season_start: '2027-01-13' })
     expect(buildCalendarUrls(s, { address: 'x' } as Venue).icsUri).toContain('20270113T180000')
+  })
+})
+
+describe('ageLimit', () => {
+  it('reads an upper age or a minimum above 19', () => {
+    expect(ageLimit('City of Toronto drop-in. Ages 17 to 24. First come, first served.')).toBe('Ages 17 to 24')
+    expect(ageLimit('City of Toronto drop-in. 25+. First come, first served.')).toBe('Ages 25+')
+    expect(ageLimit('Seniors 60+ drop-in. Call to confirm fee.')).toBe('Ages 60+')
+  })
+
+  it('says nothing for a plain adult game', () => {
+    expect(ageLimit('City of Toronto drop-in. 19+. Adults (19+) pay the city drop-in fee at the front desk.')).toBeNull()
+    expect(ageLimit('All Access membership or drop-in fee. 17+. Phone to confirm.')).toBeNull()
+    expect(ageLimit('$25+ per team.')).toBeNull()
+    expect(ageLimit(null)).toBeNull()
   })
 })
