@@ -21,8 +21,8 @@ export function buildCalendarUrls(session: GameSession, venue: Venue) {
     }
   }
 
-  const startDt = `${dateStr.replace(/-/g, '')}T${session.start_time.replace(':', '')}00`
-  const endDt   = `${dateStr.replace(/-/g, '')}T${session.end_time.replace(':', '')}00`
+  const startDt = `${dateStr.replace(/-/g, '')}T${session.start_time.slice(0, 5).replace(':', '')}00`
+  const endDt   = `${dateStr.replace(/-/g, '')}T${session.end_time.slice(0, 5).replace(':', '')}00`
   const location = `${venue.address}, ${venue.city || 'Toronto'}`
   const details  = [
     session.notes,

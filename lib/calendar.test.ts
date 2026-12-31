@@ -4,9 +4,9 @@ import type { GameSession, Venue } from '@/types'
 
 const venue = { address: '1 Main St', city: 'Toronto' } as Venue
 
-// Wednesdays 18:00-20:00 unless overridden.
+// Wednesdays 18:00-20:00 unless overridden. The database gives times with seconds.
 const game = (over: Partial<GameSession> = {}): GameSession => ({
-  id: 's', venue_id: 'v', title: 'Drop-in', start_time: '18:00', end_time: '20:00',
+  id: 's', venue_id: 'v', title: 'Drop-in', start_time: '18:00:00', end_time: '20:00:00',
   recurring: true, day_of_week: 3, skill_level: 'all', featured: false, ...over,
 })
 
